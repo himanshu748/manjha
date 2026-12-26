@@ -1,10 +1,12 @@
-# Patang demo video script (about 2 minutes)
+# Manjha demo video (about 2 minutes)
 
-Record the screen and your voice. Good light in front of you, camera at chest height, shoulders in frame.
+Record on the Mac with your real camera and Presage key. Screen record the app window with your face preview visible in the corner. Talk over it in English.
 
-0:00 to 0:10  Title card or start screen. Say: "This is Patang. You fly a kite with nothing but your breath."
-0:10 to 0:25  Start screen. Point at the consent list, tick the camera box, leave diagnostics off. Say: "The camera only runs during a round, nothing is saved, and SDK telemetry is off by default."
-0:25 to 0:50  Calibration. Breathe with the bead. Say: "Two practice breaths. Patang lines up the chest trace from SmartSpectra with the guide, so it knows which way is in for my camera."
-0:50 to 1:30  Gameplay. Exaggerate one deep breath so the kite visibly climbs, then a long exhale. Catch a lantern. Smile once for "Kai Po Che!". Point at the breathing rate and pulse on the HUD coming from the SDK. Show the camera preview in the corner.
-1:30 to 1:45  Show a coaching hint: lean in too close until "Lean back a little" appears.
-1:45 to 2:00  Results screen. Say: "Score, time in rhythm and how my breathing rate settled toward six a minute. Nothing from this round was saved."
+1. **0:00 to 0:15. Hook.** Show the welcome screen. "In January the sky over India fills with kites. Manjha is that kite fight, but you play it with your breath and your heartbeat."
+2. **0:15 to 0:30. Consent.** Tick the camera box, open "Play your way" and show the sound cue, pace, reduce motion and high contrast options. Press Start flying.
+3. **0:30 to 0:50. Practice breaths.** "Two breaths so it learns which way my chest moves and my resting pulse."
+4. **0:50 to 1:20. Fly and fight.** Breathe slow with the guide. Point at the Heart sync number and the string turning gold. Win a pech: "Kai Po Che!"
+5. **1:20 to 1:40. The storm.** Breathe fast and shallow for a few breaths on purpose (or hold your breath briefly). Pulse goes up, rain rolls in, the string drops to cotton and you may lose a kite. Then slow down and show the sky clearing.
+6. **1:40 to 2:00. Results and privacy.** Show the results card. "No video is saved, nothing leaves the app, and telemetry is off by default. Your heart is the controller."
+
+If the live Heart sync stays low, keep going anyway: slow, even breaths for 30 seconds usually help. You can also show `npm run demo` for 10 seconds at the end, it is clearly labelled "Demo signal".

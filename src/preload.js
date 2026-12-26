@@ -1,4 +1,4 @@
-// SmartSpectra's preload bridge plus a small Patang API. Bundled by esbuild.
+// SmartSpectra's preload bridge plus a small Manjha API. Bundled by esbuild.
 require('@smartspectra/node-sdk/preload');
 const { contextBridge, ipcRenderer } = require('electron');
 

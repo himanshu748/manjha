@@ -1,4 +1,4 @@
-// Patang main process: one window, the SmartSpectra IPC bridge and a tiny key store.
+// Manjha main process: one window, the SmartSpectra IPC bridge and a tiny key store.
 const { app, BrowserWindow, ipcMain, session, safeStorage, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -51,7 +51,7 @@ function createWindow() {
     minWidth: 960,
     minHeight: 640,
     backgroundColor: '#1b1033',
-    title: 'Patang',
+    title: 'Manjha',
     webPreferences: {
       preload: path.join(__dirname, '..', 'dist', 'preload.js'),
       contextIsolation: true,

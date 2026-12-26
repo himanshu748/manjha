@@ -90,3 +90,50 @@ test('readMetrics pulls trace, rates and the happy score from a decoded packet',
   assert.equal(r.smile, 72);
   assert.deepEqual(readMetrics(null).trace, []);
 });
+
+import { CoherenceTracker, stringStrength, pechWinner } from '../src/renderer/breath.js';
+
+test('coherence is high when pulse follows the breath, low when it does not', () => {
+  const synced = new CoherenceTracker();
+  const flat = new CoherenceTracker();
+  const random = new CoherenceTracker();
+  let seed = 3;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i <= 40 * 5; i++) {
+    const t = 1000 + i / 5;
+    const lift = 0.5 + 0.4 * Math.sin((2 * Math.PI * t) / 10);
+    synced.pushLift(t, lift); flat.pushLift(t, lift); random.pushLift(t, lift);
+    if (i % 5 === 0) {
+      // Heart follows the breath 2 s later, swinging +/- 5 bpm.
+      synced.pushPulse([{ t, v: 70 + 5 * Math.sin((2 * Math.PI * (t - 2)) / 10) }]);
+      flat.pushPulse([{ t, v: 70 + 0.2 * rnd() }]);
+      random.pushPulse([{ t, v: 70 + 8 * (rnd() - 0.5) }]);
+    }
+  }
+  const c = synced.coherence();
+  assert.ok(c.value > 0.85, `synced coherence ${c.value}`);
+  assert.ok(Math.abs(c.lagSec - 2) <= 0.5, `lag ${c.lagSec}`);
+  assert.equal(flat.coherence().value, 0, 'flat pulse has no rhythm');
+  assert.ok(random.coherence().value < 0.5, `random ${random.coherence().value}`);
+});
+
+test('coherence waits for enough signal, arousal tracks pulse above resting', () => {
+  const c = new CoherenceTracker();
+  assert.equal(c.coherence().value, null);
+  c.pushPulse([{ t: 1, v: 70 }, { t: 2, v: 72 }, { t: 3, v: 71 }]);
+  assert.equal(c.setBaseline(), 71);
+  c.pushPulse([{ t: 4, v: 85 }, { t: 5, v: 86 }, { t: 6, v: 84 }, { t: 7, v: 85 }, { t: 8, v: 85 }]);
+  assert.ok(c.arousal() > 12);
+  c.pushPulse([{ t: 9, v: 300 }, { t: 9.5, v: 'x' }]);
+  assert.equal(c.hr[c.hr.length - 1].t, 8, 'drops impossible readings');
+});
+
+test('string strength rewards coherence and calm; pech goes to the stronger string', () => {
+  const strong = stringStrength({ coherence: 0.9, rhythm: 0.8, arousalBpm: 0 });
+  const stormy = stringStrength({ coherence: 0.9, rhythm: 0.8, arousalBpm: 20 });
+  const weak = stringStrength({ coherence: 0.1, rhythm: 0.2, arousalBpm: 5 });
+  assert.ok(strong > stormy && stormy > weak);
+  assert.ok(strong <= 1 && weak >= 0);
+  assert.equal(pechWinner(0.6, 0.5), 'you');
+  assert.equal(pechWinner(0.4, 0.5), 'rival');
+});

@@ -88,3 +88,22 @@ button:focus-visible, input:focus-visible { outline: 2px solid #ffe6aa; outline-
 .grid .label { font-size: 12px; color: var(--muted); }
 
 @media (prefers-reduced-motion: reduce) { .card { animation: none; } }
+
+/* Manjha additions */
+.settings { margin: 14px 0; padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,0.06); }
+.settings summary { cursor: pointer; font-weight: 600; }
+.settings label { display: block; margin: 8px 0; }
+.settings select { margin-left: 8px; padding: 4px 6px; border-radius: 6px; }
+.strength { position: fixed; left: 24px; bottom: 24px; width: 280px; padding: 10px 14px; border-radius: 12px; background: rgba(10,8,24,0.55); color: #fff3df; font-size: 14px; }
+.strength .label { display: block; opacity: 0.75; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
+.meter { height: 10px; border-radius: 6px; background: rgba(255,255,255,0.15); overflow: hidden; margin: 6px 0; }
+.meter > div { height: 100%; width: 0; background: linear-gradient(90deg, #f6e7c8, #ffc34d); transition: width 0.2s; }
+.meter.rival > div { background: linear-gradient(90deg, #a6d8ff, #4fa3ff); }
+.storm { display: block; margin-top: 6px; color: #ffb3a7; }
+.pech { position: fixed; top: 110px; left: 50%; transform: translateX(-50%); min-width: 300px; padding: 12px 18px; border-radius: 14px; background: rgba(10,8,24,0.75); color: #fff3df; text-align: center; }
+.pech strong { font-size: 22px; letter-spacing: 0.05em; }
+.duel { display: grid; grid-template-columns: 48px 1fr; align-items: center; gap: 8px; font-size: 13px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+body.contrast .card, body.contrast .strength, body.contrast .pech, body.contrast .hud { background: #000; color: #fff; outline: 2px solid #fff; }
+body.contrast .meter > div { background: #ffd400; }
+body.contrast .meter.rival > div { background: #00b7ff; }

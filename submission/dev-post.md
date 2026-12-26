@@ -1,5 +1,5 @@
 ---
-title: Patang: I built a kite you fly with your breath (Presage SmartSpectra)
+title: Manjha: a kite fight you win with your heartbeat (Presage SmartSpectra)
 tags: devchallenge, presagechallenge, gamedev, electron
 ---
 
@@ -7,9 +7,16 @@ tags: devchallenge, presagechallenge, gamedev, electron
 
 ## What I Built
 
-Patang (Hindi for kite) is a desktop breathing rhythm game. You sit in front of your webcam, and the rise and fall of your chest flies a paper kite over a dusk skyline. Breathe in and the kite climbs. Breathe out and it glides down. A glowing string paces you at 4 seconds in, 6 seconds out, and lanterns along the string reward you for staying with it. Smile and you get a "Kai Po Che!" bonus, the cheer you hear on rooftops when a kite fight is won during Makar Sankranti.
+Every January in India the sky fills with kites for Makar Sankranti, and the rooftops turn into a giant game of *pech*: two kites cross strings and whoever has the sharper *manjha* (glass-coated kite string) cuts the other one loose. The winner shouts "Kai Po Che!"
 
-No controller, no keyboard. Your breath is the only input.
+**Manjha** is that kite fight, played with your body instead of your hands.
+
+- **Your breath flies the kite.** Your webcam reads the rise and fall of your chest and the kite climbs and dips with it.
+- **Your heart sharpens the string.** When you breathe slowly and evenly, your pulse naturally speeds up a little on each inhale and slows down on each exhale. Manjha measures how closely your pulse follows your breath. The better the sync, the stronger your string, until it glows gold.
+- **Rival kites dive in and cross your string.** Each *pech* lasts three seconds. Strongest string wins. Cut their kite and the sky cheers "Kai Po Che!"
+- **Panic and the weather turns.** If your pulse climbs above your resting level, clouds roll in, rain falls, gusts shake your kite and your string weakens. The only way out is to slow down.
+
+No controller, no keyboard, no mouse. You cannot fake your way through it by bobbing your shoulders, because the string strength comes from your heart rate, not from motion.
 
 **Prize categories:** Best Game or Interactive Experience, Best Accessibility or Wellbeing Use.
 
@@ -17,27 +24,38 @@ No controller, no keyboard. Your breath is the only input.
 
 <!-- YouTube or Loom link here -->
 
-![Gameplay](GAMEPLAY_IMAGE_URL)
+![A kite fight in the storm](PECH_IMAGE_URL)
 
 Repo: REPO_URL
 
-## How I Used Presage SmartSpectra
+## Why this needs Presage
 
-Patang uses the Node/Electron SDK (`@smartspectra/node-sdk`) with the renderer entry point, so the SDK owns the camera stream and I just listen for metrics.
+Plenty of games can track a moving chest with a webcam. What makes Manjha work is that SmartSpectra gives me **breathing and heart rate together, from the same camera, at the same time**. The core mechanic is the relationship between the two signals, so it only exists because both arrive in one stream.
 
 | Live signal | Use in the game |
 | --- | --- |
-| `breathing.upperTrace` (chest trace) | Moves the kite every frame |
-| `breathing.rate` | HUD and end-of-round summary |
-| `cardio.pulseRate` | HUD |
-| `face.expression` happy score | Smile bonus |
+| `breathing.upperTrace` (chest trace) | Moves your kite every frame |
+| `cardio.pulseRate` | Heart-breath sync (string strength), resting pulse, storm |
+| `breathing.rate` | End-of-round summary |
+| `face.expression` happy score | "Shabash!" smile bonus |
 | `validationStatus` codes | On-screen coaching ("Lean back a little so your shoulders show") |
 
-The interesting part was turning a batched trace into smooth game input:
+## How it works
 
-1. **Buffer and play back slightly late.** Trace points arrive in packets with absolute timestamps. Patang keeps about 24 seconds of history and reads it about 1.5 seconds behind real time, adapting that delay to how far behind the newest packet is. The kite never stutters, and a "now" bead on the string shows where your breath is this instant, so the delay reads like a kite trailing on its string instead of lag.
-2. **Normalize per player.** The trace has no fixed scale, so Patang maps the 5th to 95th percentile of the recent window to the flying band. Short gaps hold the last height instead of dropping the kite.
-3. **Learn direction from two practice breaths.** Depending on camera angle and posture, an inhale can move the raw trace either way. During calibration you breathe with the guide for 20 seconds, Patang correlates the trace with the guide and flips it if needed.
+**1. Smooth kite from a batched trace.** Trace points arrive in packets with absolute timestamps. Manjha keeps about 24 seconds of history and plays it back about 1.5 seconds late, adapting that delay to how far behind the newest packet is. The kite never stutters, and a bead on the guide string shows "now", so the delay reads as a kite trailing on its string instead of lag.
+
+**2. Learn the player in 20 seconds.** Two practice breaths with the guide. Manjha correlates the raw trace with the guide to learn which way an inhale moves it for your camera angle, and takes your median pulse as your resting level.
+
+**3. Heart-breath sync.** Every frame, Manjha resamples the last 30 seconds of pulse and breathing to 2 Hz and finds the best correlation between them over a 0 to 4 second lag (the heart follows the breath by a beat or two). A flat pulse with less than 1.5 bpm of swing counts as zero, so noise cannot fake it.
+
+```js
+export function stringStrength({ coherence = 0, rhythm = 0, arousalBpm = 0 }) {
+  const calm = Math.max(0, 1 - arousalBpm / 15); // 15 bpm over resting = full storm
+  return clamp01(0.55 * coherence + 0.25 * rhythm + 0.2 * calm);
+}
+```
+
+**4. The SDK call.**
 
 ```js
 const sdk = new SmartSpectraSDK({
@@ -49,18 +67,26 @@ sdk.on('metrics', (buf) => onPacket(readMetrics(decodeMetrics(buf))));
 await sdk.start();
 ```
 
-The signal engine is pure JavaScript with unit tests (`npm test`), and `npm run demo` runs the whole game on a synthetic breathing wave, clearly badged, for anyone without a camera.
+The signal engine is plain JavaScript with unit tests (`npm test`), and `npm run demo` plays a whole round on a synthetic breath and pulse signal, clearly badged "Demo signal", for anyone without a camera.
+
+## Accessibility and wellbeing
+
+- **Hands-free.** Breath and heart are the only inputs. Esc ends a round if you need to.
+- **Play by ear.** Optional sound cues: a rising tone means breathe in, a falling tone means breathe out, with chimes for a win or a lost kite. Round events are announced to screen readers.
+- **Two paces.** Slow (4 seconds in, 6 out) or Gentle (3 in, 4 out) for anyone who finds long breaths hard.
+- **Reduce motion** turns off rain and gusts. **High contrast** thickens strings and switches to solid, bright colours.
+- **The reward is calm.** The game literally pays you for slowing your breath and settling your pulse. It never punishes a high heart rate with a fail screen, it only makes the sky stormy until you settle.
 
 ## Consent and Data Handling
 
 - **Consent:** the camera starts only after you tick "I agree to turn on my camera for this round" and press Start. It stops when the round ends, on Esc, or when the window closes.
 - **Storage:** no video is recorded, saved or uploaded. Breathing, pulse and expression values live in memory for the current round only.
-- **Sharing:** Patang has no server and no analytics. Nothing is sent anywhere by Patang.
-- **Retention and deletion:** round data is gone when the round ends or the app closes. An API key is stored only if you tick "Remember on this computer", encrypted with the OS keychain via Electron `safeStorage`; clearing the app data deletes it.
+- **Sharing:** Manjha has no server and no analytics. Manjha sends nothing anywhere.
+- **Retention and deletion:** round data is gone when the round ends or the app closes. An API key is stored only if you tick "Remember on this computer", encrypted with the OS keychain via Electron `safeStorage`; clearing the app data deletes it. Settings (pace, sound, motion, contrast) are kept in local storage.
 - **SDK telemetry:** off by default (`enableTelemetry: false`). An optional checkbox turns it on. Per Presage's telemetry docs it contains session summaries and readiness reports, not raw frames or measured vitals. The SDK still contacts Presage to validate the API key.
 - **Optional AI services:** none used.
-- **Not medical:** Patang is a game. It makes no diagnosis or treatment claims.
+- **Not medical:** Manjha is a game. "Heart sync" is a game score, not a health measurement, and it makes no diagnosis or treatment claims.
 
 ## What's next
 
-A two-player "pech" mode where two people breathe their kites into a friendly kite fight, and a classroom mode that paces a whole room through a one-minute calm break before an exam.
+A two-player rooftop mode where two people fight their kites against each other with their own heartbeats, and a classroom mode that paces a whole room through one calm minute before an exam.

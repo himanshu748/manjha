@@ -1,7 +1,7 @@
 {
-  "name": "patang",
+  "name": "manjha",
   "version": "0.1.0",
-  "description": "Fly a kite with your breath. A Presage SmartSpectra breathing rhythm game.",
+  "description": "A kite fight you win when your heartbeat syncs with your breath. Built on Presage SmartSpectra.",
   "main": "src/main.js",
   "license": "MIT",
   "scripts": {

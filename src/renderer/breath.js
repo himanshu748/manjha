@@ -1,4 +1,4 @@
-// Pure signal logic for Patang. No DOM, no SDK: easy to unit test.
+// Pure signal logic for Manjha. No DOM, no SDK: easy to unit test.
 
 const toSec = (us) => Number(us) / 1e6;
 
@@ -167,4 +167,115 @@ export class Score {
   inRhythmPct() {
     return this.frames ? Math.round((100 * this.inRhythmFrames) / this.frames) : 0;
   }
+}
+
+/**
+ * Heart-breath coherence. When you breathe slowly and evenly, your pulse rises
+ * as you breathe in and falls as you breathe out. That rhythm only shows up in
+ * a real heart rate signal, so it is the part of the game a plain motion
+ * tracker could never fake.
+ *
+ * We keep the last `windowSec` of pulse readings and of the breathing lift,
+ * resample both to 2 Hz, and take the best correlation over a small lag range
+ * (the heart follows the breath by up to a few seconds).
+ */
+export class CoherenceTracker {
+  constructor({ windowSec = 30, maxLagSec = 4, minSamples = 24 } = {}) {
+    this.windowSec = windowSec;
+    this.maxLagSec = maxLagSec;
+    this.minSamples = minSamples;
+    this.hr = []; // { t, v } pulse rate in bpm
+    this.lift = []; // { t, v } breathing lift 0..1
+    this.baseline = null; // resting pulse, learned during calibration
+  }
+
+  pushPulse(points) {
+    for (const p of points || []) {
+      const t = p.t !== undefined ? p.t : Number(p.timestamp) / 1e6;
+      const v = p.v !== undefined ? p.v : p.value;
+      if (!Number.isFinite(t) || !Number.isFinite(v) || v < 30 || v > 220) continue;
+      const last = this.hr[this.hr.length - 1];
+      if (last && t <= last.t) continue;
+      this.hr.push({ t, v });
+    }
+    this._trim();
+  }
+
+  pushLift(t, v) {
+    if (v === null || v === undefined || !Number.isFinite(t)) return;
+    const last = this.lift[this.lift.length - 1];
+    if (last && t - last.t < 0.2) return; // 5 Hz is plenty
+    this.lift.push({ t, v });
+    this._trim();
+  }
+
+  _trim() {
+    const newest = Math.max(this.hr.length ? this.hr[this.hr.length - 1].t : 0, this.lift.length ? this.lift[this.lift.length - 1].t : 0);
+    const cutoff = newest - this.windowSec - this.maxLagSec - 2;
+    while (this.hr.length > 2 && this.hr[0].t < cutoff) this.hr.shift();
+    while (this.lift.length > 2 && this.lift[0].t < cutoff) this.lift.shift();
+  }
+
+  static _at(series, t) {
+    if (series.length < 2 || t < series[0].t || t > series[series.length - 1].t) return null;
+    let lo = 0, hi = series.length - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (series[mid].t <= t) lo = mid; else hi = mid;
+    }
+    const a = series[lo], b = series[hi];
+    const f = b.t === a.t ? 0 : (t - a.t) / (b.t - a.t);
+    return a.v + (b.v - a.v) * f;
+  }
+
+  /** Learn the resting pulse from what we have so far. */
+  setBaseline() {
+    if (this.hr.length >= 3) {
+      const vals = this.hr.map((p) => p.v).sort((a, b) => a - b);
+      this.baseline = vals[Math.floor(vals.length / 2)];
+    }
+    return this.baseline;
+  }
+
+  /** Pulse above resting, in bpm (0 when calm or unknown). */
+  arousal() {
+    if (this.baseline === null || !this.hr.length) return 0;
+    const recent = this.hr.slice(-5).map((p) => p.v);
+    const mean = recent.reduce((s, v) => s + v, 0) / recent.length;
+    return Math.max(0, mean - this.baseline);
+  }
+
+  /** Coherence 0..1 (null until there is enough of both signals), plus the lag used. */
+  coherence() {
+    if (this.hr.length < 4 || this.lift.length < 8) return { value: null, lagSec: 0 };
+    const end = Math.min(this.hr[this.hr.length - 1].t, this.lift[this.lift.length - 1].t + this.maxLagSec);
+    const start = end - this.windowSec;
+    let best = { value: null, lagSec: 0 };
+    for (let lag = 0; lag <= this.maxLagSec; lag += 0.5) {
+      const xs = [], ys = [];
+      for (let t = start; t <= end; t += 0.5) {
+        const h = CoherenceTracker._at(this.hr, t);
+        const l = CoherenceTracker._at(this.lift, t - lag);
+        if (h !== null && l !== null) { xs.push(l); ys.push(h); }
+      }
+      if (xs.length < this.minSamples) continue;
+      // A flat pulse carries no rhythm; treat swings under 1.5 bpm as noise.
+      const swing = Math.max(...ys) - Math.min(...ys);
+      const r = swing < 1.5 ? 0 : correlation(xs, ys);
+      if (best.value === null || r > best.value) best = { value: r, lagSec: lag };
+    }
+    if (best.value !== null) best.value = Math.max(0, Math.min(1, best.value));
+    return best;
+  }
+}
+
+/** Who wins a pech (kite fight): your string strength against a rival's. */
+export function pechWinner(yourStrength, rivalStrength) {
+  return yourStrength >= rivalStrength ? 'you' : 'rival';
+}
+
+/** String strength 0..1 from coherence, steadiness of rhythm and calm pulse. */
+export function stringStrength({ coherence = 0, rhythm = 0, arousalBpm = 0 }) {
+  const calm = Math.max(0, 1 - arousalBpm / 15); // 15 bpm over resting = fully stormy
+  return Math.max(0, Math.min(1, 0.55 * (coherence || 0) + 0.25 * rhythm + 0.2 * calm));
 }
