@@ -16,22 +16,22 @@ import {
   correlation,
   guideHeight,
   stringStrength,
-  pechWinner,
 } from './breath.js';
 import { readMetrics, DemoSignal } from './signals.js';
 import { Scene } from './game.js';
 import { Cues } from './cues.js';
 
+import { Tournament, verdict, hintFor } from './duel.js';
+import { duelMeter } from './meter.js';
+import { createReview } from './review.js';
+const review = createReview();
+let pastDuels = [];
 const $ = (id) => document.getElementById(id);
 const ROUND_SEC = 150;
 const MAX_WAIT = 90;
 const RHYTHMS = { classic: { inhale: 4, exhale: 6 }, gentle: { inhale: 3, exhale: 4 } };
 const SMILE_THRESHOLD = 60;
 const SMILE_COOLDOWN = 8;
-const PECH_SEC = 3; // how long a kite fight lasts once strings cross
-const RIVAL_EVERY = 14; // seconds between rivals
-const RIVAL_HUES = [195, 140, 280, 25, 330, 55];
-
 const HINTS = {
   [ValidationCode.kCameraTuning]: 'Camera adjusting to the light…',
   [ValidationCode.kFaceTooHigh]: 'Move down slightly in the picture.',
@@ -124,6 +124,8 @@ function refreshStart() {
     (demo ? 'Watch demo' : 'Start flying') + ($('record').checked ? ' & record' : '');
 }
 function welcome(message = '') {
+  pastDuels = [];
+  review.clear();
   camera.end();
   replay = null;
   noticeUntil = 0;
@@ -300,7 +302,8 @@ async function beginRound() {
     bestCoherence: 0,
     rhythmAvg: 0,
     strength: 0,
-    nextRivalT: 8,
+    tournament: new Tournament(scene),
+    base: 0,
     pech: null,
     lagSec: 1.5,
     coaching: '',
@@ -309,12 +312,6 @@ async function beginRound() {
   });
   $('consent').checked = false;
   $('apiKey').value = '';
-  scene.lanterns = [];
-  scene.nextLanternT = 0;
-  scene.rivals = [];
-  scene.lost = null;
-  scene.kiteY = null;
-  scene.storm = 0;
   if (settings.sound) cues.resume();
   noticeUntil = 0;
   error();
@@ -481,6 +478,9 @@ async function stopRound(message = '') {
     welcome(message);
     return;
   }
+  pastDuels = s.tournament.history;
+  visible('reviewBtn', pastDuels.length > 0);
+  $('reviewBtn').textContent = 'Replay duels · ' + pastDuels.length;
   $('resultMode').textContent = s.demo ? 'Demo · Synthetic signal' : 'Live · Presage SmartSpectra';
   $('resScore').textContent = Math.round(s.score.points);
   $('resCut').textContent = s.cut;
@@ -518,73 +518,13 @@ async function stopRound(message = '') {
     ? 'Unsaved clip. Choose Save gameplay video before leaving this screen.'
     : s.recorder
       ? 'Recording unavailable. No clip was saved.'
-      : 'No video saved. Readings cleared.';
+      : 'No video saved. Leaving results clears your readings and replays.';
   $('againBtn').textContent = s.demo ? 'Replay demo' : 'Fly again';
   show('results');
   $(replay ? 'saveVideo' : 'againBtn').focus();
   announce('Round complete. ' + s.cut + ' kites cut.');
 }
 // ---------- kite fights ----------
-function updatePech(t, dt) {
-  // Spawn rivals that get a little tougher as the round goes on.
-  if (t < ROUND_SEC - 16 && t > state.nextRivalT && !scene.lost) {
-    const progress = Math.min(1, t / ROUND_SEC);
-    const strength = 0.3 + 0.4 * progress + (Math.random() - 0.5) * 0.1;
-    scene.spawnRival(Math.max(0.2, Math.min(0.85, strength)), RIVAL_HUES[state.cut % RIVAL_HUES.length]);
-    state.nextRivalT = t + RIVAL_EVERY;
-  }
-  const kiteX = scene.w * scene.kiteXFrac;
-  for (const r of scene.rivals) {
-    if (
-      r.state === 'flying' &&
-      !r.fought &&
-      r.x - kiteX < scene.w * 0.205 &&
-      r.x > kiteX &&
-      !scene.lost &&
-      !state.pech
-    ) {
-      r.fought = true;
-      r.state = 'pech';
-      state.pech = { rival: r, endsAt: t + PECH_SEC };
-      $('pech').classList.remove('hidden');
-      announce('Pech! Your strings are crossed. Breathe slow and steady.');
-      if (settings.sound) cues.chime(440);
-    }
-  }
-  if (state.pech) {
-    const left = Math.max(0, state.pech.endsAt - t);
-    $('pechText').textContent = `Strings crossed · ${left.toFixed(1)}s`;
-    $('youPct').textContent = Math.round(state.strength * 100) + '%';
-    $('rivalPct').textContent = Math.round(state.pech.rival.strength * 100) + '%';
-    $('duelTip').textContent =
-      pechWinner(state.strength, state.pech.rival.strength) === 'you'
-        ? 'Keep breathing. You cut automatically at zero.'
-        : 'Rival leads. Stay with the breathing cue.';
-    $('pechYou').style.width = Math.round(state.strength * 100) + '%';
-    $('pechThem').style.width = Math.round(state.pech.rival.strength * 100) + '%';
-    if (left <= 0) {
-      const r = state.pech.rival;
-      const winner = pechWinner(state.strength, r.strength);
-      $('pech').classList.add('hidden');
-      state.pech = null;
-      if (winner === 'you') {
-        r.state = 'cut';
-        state.cut++;
-        state.score.bonus(100);
-        scene.burst(r.x, r.y || scene.h / 3, '#ffd23f', 60, 'Kai Po Che!');
-        toast('Kai Po Che! You cut their kite. +100');
-        if (settings.sound) cues.win();
-      } else {
-        r.state = 'flying'; // they fly on past you
-        state.lostKites++;
-        scene.loseKite(kiteX, scene.kiteY || scene.h / 2);
-        toast('Their bar was longer. Follow the ring for the next duel.');
-        if (settings.sound) cues.lose();
-      }
-    }
-  }
-}
-
 function play(s, dt, lift, now) {
   const t = (s.elapsed += dt);
   const c = closeness(lift, guideHeight(t - s.lagSec, rhythm()));
@@ -604,14 +544,30 @@ function play(s, dt, lift, now) {
     s.coherence === null
       ? s.rhythmAvg
       : stringStrength({ coherence: s.coherence, rhythm: s.rhythmAvg, arousalBpm: arousal });
-  s.strength += (target - s.strength) * Math.min(1, dt * 1.5);
-  updatePech(t, dt);
-  const approaching = scene.rivals.find((r) => !r.fought && r.state === 'flying');
-  const until = approaching
-    ? Math.ceil((approaching.x - scene.w * (scene.kiteXFrac + 0.205)) / (scene.pxPerSec * 0.55))
-    : null;
-  $('coach').textContent = approaching
-    ? 'Duel in ' + Math.max(1, until) + 's · Build your gold bar'
+  s.base += (target - s.base) * Math.min(1, dt * 1.5);
+  const duel = s.tournament.step(
+    t,
+    { base: s.base, accuracy: c, sync: s.coherence, lift, pulse: s.hasPulse ? s.heart.hr.at(-1)?.v : null },
+    ROUND_SEC,
+  );
+  s.pech = s.tournament.fight;
+  s.strength = duel.strength;
+  duelMeter(duel, s.coherence);
+  if (duel.started) {
+    announce(duel.rival.name + '. Strings crossed. ' + hintFor(duel.rival, s.coherence));
+    if (settings.sound) cues.chime(440);
+  }
+  if (duel.result) {
+    const result = duel.result;
+    if (result.won) {
+      s.cut++;
+      s.score.bonus(100);
+    } else s.lostKites++;
+    toast((result.won ? 'Kai Po Che! +100 · ' : 'String cut · ') + verdict(result));
+    if (settings.sound) result.won ? cues.win() : cues.lose();
+  }
+  $('coach').textContent = duel.approach
+    ? duel.approach.name + ' in ' + Math.ceil(duel.until) + 's · ' + hintFor(duel.approach, s.coherence)
     : t < 7
       ? s.demo
         ? 'Demo flies itself · Try Learn to cut to practise'
@@ -626,8 +582,9 @@ function play(s, dt, lift, now) {
   $('goal').classList.toggle('aligned', c > 0.96);
   $('youTag').style.left = scene.w * scene.kiteXFrac + 'px';
   $('youTag').style.top = (scene.kiteY || scene.h / 2) + 'px';
-  visible('youTag', !scene.lost);
-  visible('goal', !scene.lost);
+  const tracking = !scene.lost && !(scene.snap?.t < 1.3);
+  visible('youTag', tracking);
+  visible('goal', tracking);
   if (!s.pech && now >= noticeUntil && s.smile >= SMILE_THRESHOLD && t - s.lastSmileT > SMILE_COOLDOWN) {
     s.lastSmileT = t;
     s.score.bonus(30);
@@ -686,7 +643,7 @@ function frame(ms) {
   if (s.hasPulse && !heartOK) {
     s.heart.clearWindow();
     s.coherence = null;
-    s.strength = s.rhythmAvg;
+    s.base = s.strength = s.rhythmAvg;
   }
   s.hasPulse = heartOK;
   const guidance = s.coaching || (now < s.transientUntil ? s.transient : '');
@@ -763,8 +720,9 @@ function frame(ms) {
     s.smile = null;
     s.lastCue = null;
     // Give a returning player time to rebuild sync before resolving the duel.
-    s.strength = s.rhythmAvg;
-    if (s.pech) s.pech.endsAt = s.elapsed + PECH_SEC;
+    s.base = s.strength = s.rhythmAvg;
+    s.tournament.restart(s.elapsed);
+    s.pech = s.tournament.fight;
     visible('pech', !!s.pech);
     announce('Breath detected. Flight resumed.');
   }
@@ -805,7 +763,10 @@ function frame(ms) {
   );
   s.recorder?.frame(ms, $('sky'), {
     duel: s.pech ? [s.strength, s.pech.rival.strength] : null,
-    ring: !calibrating ? { x: scene.kiteXFrac, y: scene.yFor(guideHeight(t - s.lagSec, R)) / scene.h } : null,
+    ring:
+      !calibrating && !scene.lost && !(scene.snap?.t < 1.3)
+        ? { x: scene.kiteXFrac, y: scene.yFor(guideHeight(t - s.lagSec, R)) / scene.h }
+        : null,
     pulse: $('pulse').textContent,
     sync: calibrating ? '…' : $('sync').textContent,
     status: calibrating
@@ -891,6 +852,8 @@ async function init() {
     demo = false;
     welcome();
   };
+  $('reviewBtn').onclick = () =>
+    review.open(pastDuels, demo ? 'Simulation' : 'Live round', settings.reducedMotion);
   $('startBtn').onclick = beginRound;
   $('stopBtn').onclick = () => stopRound();
   $('reconnect').onclick = reconnect;

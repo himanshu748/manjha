@@ -12,6 +12,17 @@ In the live clip, the mint bar follows the player’s chest movement. The storm 
 
 Manjha is a hands-free 3D kite game built with Presage SmartSpectra, Three.js and Electron for the [DEV SmartSpectra challenge](https://dev.to/challenges/presage-2026-12-09). The screenshot above and the [camera-free preview](docs/preview.mp4) use simulated signals.
 
+## Browser practice
+
+Run `npm run build:web` after installing dependencies, then open `dist/index.html` directly. The file includes the game, local fonts and 3D renderer. No server, key, camera or network connection is needed to play. Hold Space or press and hold the launch button to rise. Release on the descending cue. The three eight-second practice duels use different rise times of 3, 4 and 5 seconds. Pulse and sync are simulated. Optional **Ghost** keeps the previous altitude path per rival in this tab only. Uncheck to erase it.
+
+## Rooftop duels
+
+- The Rookie pulls steadily. The Trickster fakes a dive. Staying in the ring during the feint can remove up to 12 points of pressure. The Rooftop King pulls hardest near zero.
+- Follow the ring through the last 1.2 seconds to add up to 16 points to the base, capped at 100. Displayed ties go to you. The first decision comes eight seconds into active flight, after desktop calibration.
+- Browser practice opens a replay after each duel. The desktop keeps flight uninterrupted. Choose **Replay duels** on the results screen. Select a duel and scrub through the final three seconds. Gold tracks your string, blue the rival, and dots your altitude. Reduced motion disables automatic playback and the snap camera move.
+- Desktop duel snapshots contain only derived values in memory. Leaving results clears them. No video recording is needed. The linked live recording above predates the prototype.
+
 ## Play
 
 Use Node 22 or 24, npm and a desktop display. The native SDK supports Apple Silicon Macs, Windows x64 and Linux x64 or ARM64 with glibc 2.35+. The SDK installer fetches binaries for several platforms. Allow a few hundred MB for the initial download.
@@ -54,7 +65,7 @@ Open **Learn to cut** to try a camera-free practice duel. Hold Space while the r
 | Happy expression score | Smile bonus |
 | Validation status | Positioning, lighting and camera feedback |
 
-[The native sensor](src/sensor.js) runs separately from the game. The [renderer](src/renderer/app.js) decodes metrics, gates scoring on fresh signals and coordinates the screens. [Signal processing](src/renderer/breath.js) normalizes a 24-second chest history and estimates heart–breath sync from the last 30 seconds. It samples at 2 Hz, checks lags from 0 to 4 seconds, and ignores pulse swings under 1.5 bpm. While pulse or sync is unavailable, the **Breath only** indicator means string strength comes from recent breathing rhythm alone. With both signals and enough samples, string strength weights sync at 55%, recent rhythm at 25% and proximity to starting pulse at 20%. These are game mechanics, not clinical measures.
+[The native sensor](src/sensor.js) runs separately from the game. The [renderer](src/renderer/app.js) decodes metrics, gates scoring on fresh signals and coordinates the screens. [Signal processing](src/renderer/breath.js) normalizes a 24-second chest history and estimates heart–breath sync from the last 30 seconds. It samples at 2 Hz, checks lags from 0 to 4 seconds, and ignores pulse swings under 1.5 bpm. While pulse or sync is unavailable, the **Breath only** indicator means string strength comes from recent breathing rhythm alone. With both signals and enough samples, base string strength weights sync at 55%, recent rhythm at 25% and proximity to starting pulse at 20%. These are game mechanics, not clinical measures.
 
 [The 3D scene](src/renderer/game.js) uses a perspective camera, folded sails, animated tails and a [procedural skyline](src/renderer/world.js). A labelled Canvas fallback works without WebGL 2.
 
@@ -80,9 +91,11 @@ Open **Learn to cut** to try a camera-free practice duel. Hold Space while the r
 npm test
 npm run build
 npm run test:desktop
+npm run test:web
+node scripts/compare.mjs
 ```
 
-Desktop tests need a display. They run in a temporary Electron profile using simulated inputs and a denied camera permission. No real camera, key or network service is needed after installation.
+Browser tests use Chrome on macOS or the executable specified by CHROME_PATH. The comparison script uses synthetic inputs. Desktop tests need a display. They run in a temporary Electron profile using simulated inputs and a denied camera permission. No real camera, key or network service is needed after installation.
 
 ## Credits
 

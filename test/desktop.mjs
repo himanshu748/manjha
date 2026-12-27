@@ -183,6 +183,21 @@ try {
   );
   await p.keyboard.press('Escape');
   await p.waitForSelector('#results:visible');
+  await p.waitForSelector('#reviewBtn:visible', { timeout: 4000 });
+  await p.click('#reviewBtn');
+  assert.match(await p.innerText('#reviewMode'), /Live round/i);
+  assert.ok((await p.locator('#pickFight option').count()) >= 1);
+  await p.evaluate(() => advance(50));
+  assert.match(await p.innerText('#elapsed'), /3.00s \/ 3.00s/);
+  assert.match(await p.innerText('#why'), /base/);
+  await p.keyboard.press('Escape');
+  await p.waitForSelector('#review', { state: 'hidden' });
+  await p.waitForFunction(() => !document.querySelector('#pickFight').options.length, null, {
+    polling: 30,
+    timeout: 2000,
+  });
+  assert.equal(await p.locator('#pickFight option').count(), 0);
+  assert.equal(await p.innerText('#why'), '');
   await p.click('#doneBtn');
   await p.waitForSelector('#welcome:visible');
   await p.evaluate(() => {

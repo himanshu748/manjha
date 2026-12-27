@@ -760,3 +760,27 @@ body:has(#hint:not(.hidden)) #signalNote { display: none; }
   color: #20152a;
   font-weight: 700;
 }
+#review {width:min(540px,95vw);max-height:95dvh;overflow:auto;padding:clamp(14px,3vh,28px);background:#21172ffb}
+#review h2 {font-size:clamp(27px,5vh,42px);margin:10px 0 2px}
+#review .eyebrow {letter-spacing:.11em;font-size:11px}
+#review .row {margin:0}
+#review .primary {margin:8px 0 0;width:100%}
+#review button,#pickFight {padding:9px 13px}
+#review #why {color:#ffdb89;margin-bottom:14px}
+#review #breakdown {font-size:14px;line-height:1.4;margin:14px 0}
+#trace {width:100%;background:#100e23;margin:8px 0;border-radius:12px;display:block;max-height:23vh}
+#seek {accent-color:#ffce76;flex:1;min-width:60px}
+#elapsed {font-variant-numeric:tabular-nums;font-size:13px}
+.readings {display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;color:#ded6df;font-size:13px}
+.readings b {display:block;color:#fff;font-size:20px;line-height:1.25;font-variant-numeric:tabular-nums}
+.readings div:nth-child(4) b {color:#ffcf77}
+.readings div:nth-child(5) b {color:#71deff}
+#reviewBtn {width:100%;margin:12px 0;color:#ffdb89}
+#pech {left:auto;right:24px;transform:none;top:91px;width:min(31vw,330px);font-variant-numeric:tabular-nums}
+#pechText {font-size:16px}
+#duelTip {display:block;line-height:1.25}
+#pech .meter i,#strengthBar {transition:none}
+#pechYou,#strengthBar {background:linear-gradient(90deg,#f69b48,#ffdd79)}
+
+#pickFight {margin-left:0}
+#review::backdrop {background:#160e288c}

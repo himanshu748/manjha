@@ -77,6 +77,7 @@ export class Scene {
    */
   draw(s, dt) {
     const { ctx, w, h } = this;
+    if (this.snap && (this.snap.t+=dt)>1.3) this.snap=null;
     const kiteX = w * this.kiteXFrac;
     this.drawSky(s.t);
     this.storm += ((s.arousal || 0) - this.storm) * Math.min(1, dt * 1.5);
@@ -138,7 +139,7 @@ export class Scene {
       this.drawString(kiteX + sway, this.kiteY + gust, s.strength);
       this.drawKite(kiteX + sway, this.kiteY + gust, s.t, s.closeness, s.lift === null);
     }
-    if (s.playing && s.closeness > 0.99 && Math.random() < 0.5) {
+    if (!this.reducedMotion && s.playing && s.closeness > 0.99 && Math.random() < 0.5) {
       this.sparks.push({ x: kiteX + sway, y: this.kiteY + 30, vx: -60 - Math.random() * 60, vy: 20 + Math.random() * 40, life: 1 });
     }
     this.drawSparks(dt);
@@ -368,24 +369,20 @@ export class Scene {
   }
 
   /** Rival kites drift in from the right; their strings run down to the far rooftops. */
-  spawnRival(strength, hue) {
-    this.rivals.push({ x: this.w + 60, yv: 0.25 + Math.random() * 0.5, strength, hue, state: 'flying', fall: 0, ph: Math.random() * TAU, engaged: 0 });
-  }
-
   drawRivals(s, dt) {
     const { ctx, w, h } = this;
     const lock = this.lock;
     for (const r of this.rivals) {
-      if (r.state !== 'pech') r.x -= (this.pxPerSec * 0.55) * dt;
+      if (r.state !== 'pech' && !r.approach) r.x -= (this.pxPerSec * 0.55) * dt;
       let y = r.state === 'cut' ? (r.cutY ?? this.yFor(r.yv)) + r.fall : this.yFor(r.yv + 0.05 * Math.sin(s.t * 1.1 + r.ph));
       if (r.state === 'pech' && lock) {
         // The rival dives in and its string saws against yours.
         r.px = r.px === undefined ? r.x : r.px;
         r.py = r.py === undefined ? y : r.py;
-        const tx = lock.x + 150, ty = lock.y - 120;
+        const tx = lock.x + 150, ty = lock.y - 120 + (this.reducedMotion ? 0 : r.dive * h*.14);
         r.px += (tx - r.px) * Math.min(1, dt * 3);
         r.py += (ty - r.py) * Math.min(1, dt * 3);
-        r.x = r.px; y = r.py + Math.sin(s.t * 14) * 3;
+        r.x = r.px; y = r.py + (this.reducedMotion ? 0 : Math.sin(s.t * 14) * 3);
       } else if (r.py !== undefined && r.state !== 'cut') {
         r.py = undefined; r.px = undefined;
       }
@@ -402,7 +399,7 @@ export class Scene {
         ctx.quadraticCurveTo(lock.x + w * 0.2, (lock.y + h) / 2, Math.min(w, lock.x + w * 0.45), h);
         ctx.stroke();
         // Sparks where the two strings rub.
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; !this.reducedMotion && i < 4; i++) {
           const a = Math.random() * TAU, d = 4 + Math.random() * 14;
           ctx.fillStyle = Math.random() < 0.5 ? '#fff4c2' : '#ffb347';
           ctx.fillRect(lock.x + Math.cos(a) * d, lock.y + Math.sin(a) * d, 2, 2);

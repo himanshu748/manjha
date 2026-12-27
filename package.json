@@ -9,7 +9,9 @@
     "start": "npm run build && electron .",
     "demo": "npm run build && electron . --demo",
     "test": "node --test test/*.test.mjs",
-    "test:desktop": "npm run build && node test/desktop.mjs"
+    "test:desktop": "npm run build && node test/desktop.mjs",
+    "build:web": "node scripts/web.mjs",
+    "test:web": "npm run build:web && node test/web.mjs"
   },
   "dependencies": {
     "@fontsource-variable/outfit": "^6.0.0",

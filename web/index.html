@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="A three-duel practice flight over a Makar Sankranti rooftop. Keyboard or touch. No camera.">
+<title>Manjha · Rooftop challenge</title>
+<style>/* STYLES */</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<main id="home">
+<header><div class="brand"><svg width="26" height="32" viewBox="0 0 30 36" aria-hidden="true"><path fill="#ffd576" d="M1 12 19 1 29 18 11 30Z"/><path fill="#fe6342" d="M19 1 11 30 1 12Z"/><path fill="#ff9747" d="M1 12 28 18 11 30Z"/><path fill="none" stroke="#fff1d2" stroke-width="1.4" d="M19 1 11 30 Q10 34 4 34M1 12 29 18"/></svg>MANJHA</div><span class="badge">Simulated · Camera off</span></header>
+<section id="intro">
+<div class="eyebrow">Makar Sankranti · Kite fight</div>
+<h1>Manjha</h1>
+<p id="story">“One more kite. Then we’ll come downstairs.”</p>
+<div id="lineup" aria-label="Rooftop rivals"><span>Rookie</span><span>Trickster</span><span>Rooftop King</span></div>
+<p id="directions">Hold Space to climb. Release to descend. Stay in the ring until zero to cut the rival’s string.</p>
+<button id="launch" class="primary">Hold Space or press here to fly</button>
+<div id="options"><label><input id="motion" type="checkbox">Reduce motion</label><label><input type="checkbox" id="audio" checked>Sound</label><label><input type="checkbox" id="ghost">Ghost</label></div>
+<p id="ghostNote" hidden>Keep your last flight paths in this tab only. Uncheck to erase.</p>
+<button id="seeAll" hidden>Review duels</button>
+</section>
+<footer><span>Browser practice · No camera or key</span><a href="https://github.com/himanshu748/manjha" rel="noopener noreferrer" target="_blank">Live desktop game ↗</a></footer>
+</main>
+<section id="play" hidden>
+<div class="topRow"><div><b id="name"></b><span id="total"></span></div><span class="badge">Simulated · No camera</span><button id="exit">Exit</button></div>
+<div id="ghostKite" hidden aria-hidden="true">◇<small>Ghost</small></div>
+<div id="goal"></div><div id="youTag">YOU</div>
+<div id="coach" class="glass"></div>
+<!-- METER -->
+<div class="glass" id="feedback" hidden></div>
+<div id="controlBar">
+<div id="bio"><b id="strength"></b><span id="sync"></span></div>
+<button id="pad"></button>
+<span id="timer"></span>
+</div>
+<div id="announce" class="sr-only" aria-live="polite"></div>
+</section>
+<script>/* GAME */</script>
+</body></html>

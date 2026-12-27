@@ -77,7 +77,7 @@
               <button id="checkCamera" class="link" disabled>Check camera</button>
             </div>
             <div class="fine">
-              Video stays on this device. Presage checks your key.
+              Duel stats stay in memory until you leave results. Presage checks your key.
               <button id="privacyBtn" class="link">Details</button>
             </div>
           </div>
@@ -147,7 +147,7 @@
       <h3>Camera &amp; privacy</h3>
       <p>
         SmartSpectra processes camera frames locally to measure breathing and pulse. Manjha keeps readings in
-        memory for this round, clears the summary when you leave it and never uploads video. This is a game,
+        memory for this round and its duel replays, clears them when you leave it and never uploads video. This is a game,
         not a medical device.
       </p>
       <label><input type="checkbox" id="setExpressions" /> Smile bonus (extra camera processing)</label>
@@ -242,6 +242,7 @@
           <div>In rhythm<b id="resRhythm"></b></div>
         </div>
         <p id="resBreath"></p>
+        <button id="reviewBtn" class="hidden">Replay duels</button>
         <button id="saveVideo" class="hidden">Save gameplay video</button>
         <button id="revealVideo" class="hidden"></button>
         <p class="fine" id="recordStatus" role="status"></p>
