@@ -4,15 +4,21 @@ It’s Makar Sankranti. You promised to come downstairs after one last flight, b
 
 **Breathe in to climb, out to descend.** Keep your rhythm for three seconds. If your gold bar matches or beats the rival’s blue bar at zero, their kite drifts away. *Kai Po Che!*
 
-[**Watch the live SmartSpectra demo on DEV**](https://dev.to/himanshu_748/manjha-i-flew-a-makar-sankranti-kite-with-my-breath-4ig0) · [**Download browser practice**](https://raw.githubusercontent.com/himanshu748/manjha/main/docs/Manjha-Rooftop.zip) · [Record your own round](submission/demo-script.md)
+[**Play now in your browser**](https://himanshu748.github.io/manjha/) · [**Watch the live SmartSpectra demo on DEV**](https://dev.to/himanshu_748/manjha-i-flew-a-makar-sankranti-kite-with-my-breath-4ig0) · [Offline ZIP](https://raw.githubusercontent.com/himanshu748/manjha/main/docs/Manjha-Rooftop.zip) · [Record your own round](submission/demo-script.md)
 
 Manjha is a hands-free 3D kite game built with Presage SmartSpectra, Three.js and Electron for the [DEV SmartSpectra challenge](https://dev.to/challenges/presage-2026-12-09).
 
 ## Browser practice
 
-Unzip the [practice game](https://raw.githubusercontent.com/himanshu748/manjha/main/docs/Manjha-Rooftop.zip) and open **Manjha.html** in a modern browser. Hold Space or press and hold the launch button to rise. Release on the descending cue. Keep the red kite inside the ring. The three eight-second practice duels use different rise times of 3, 4 and 5 seconds. **Pulse and sync are simulated**. Optional **Ghost** keeps the previous altitude path per rival in this tab only. Uncheck to erase it.
+[Start a practice duel](https://himanshu748.github.io/manjha/) on your phone or computer. The browser game uses **simulated signals**. You don’t need a camera, key or download.
 
-The single file includes the game, local fonts and 3D renderer. Play offline without a key or camera. To build from source after installing dependencies, run `npm run build:web` and open `dist/index.html`. To refresh the downloadable archive, run `python3 scripts/pack-web.py`.
+Hold Space or press and hold the on-screen button to climb. Release to descend. Keep your red kite inside the ring. When the timer reaches zero, you cut the rival’s string if your gold bar matches or beats the blue one.
+
+Face the Rookie, Trickster and Rooftop King in three eight-second duels with rise times of 3, 4 and 5 seconds. Turn on **Ghost** to see your previous path for each rival. Paths stay in this tab. Uncheck Ghost to erase them.
+
+To play offline, [download the ZIP](https://raw.githubusercontent.com/himanshu748/manjha/main/docs/Manjha-Rooftop.zip), unzip it and open **Manjha.html**. The file includes the game, fonts and 3D renderer.
+
+To build from source after installing dependencies, run `npm run build:web` and open `dist/index.html`. To refresh the downloadable archive, run `python3 scripts/pack-web.py`.
 
 ## Rooftop duels
 
