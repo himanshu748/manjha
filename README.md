@@ -1,82 +1,79 @@
-# Manjha: a kite fight you win with your heartbeat
+# Manjha
 
-Every January the sky over India fills with kites, and rooftops turn into a giant game of *pech*: two kites cross strings and the sharper *manjha* (kite string) cuts the other loose. Manjha is that kite fight, played with your body.
+A 3D rooftop kite fight controlled by breathing and pulse. Built with Presage SmartSpectra, Three.js and Electron for the [DEV SmartSpectra challenge](https://dev.to/challenges/presage-2026-12-09).
 
-- **Your breath flies the kite.** The [Presage SmartSpectra SDK](https://github.com/Presage-Security/SmartSpectra) reads your chest movement from the webcam.
-- **Your heart sharpens the string.** Breathe slowly and evenly and your pulse starts rising on each inhale and falling on each exhale. Manjha measures that heart-breath sync and turns it into string strength, up to glowing gold.
-- **Rival kites cross your string.** Each pech lasts three seconds and the stronger string wins. "Kai Po Che!"
-- **Panic and a storm rolls in.** A pulse above your resting level brings clouds, rain, gusts and a weaker string until you settle.
+![Manjha in a synthetic kite duel](docs/pech.png)
 
-![A kite fight in the storm](docs/pech.png)
+[Watch the 30-second synthetic preview](docs/preview.mp4) · [Record a live round](submission/demo-script.md)
 
-## Why it needs SmartSpectra
+## Play
 
-The core mechanic is the relationship between two live signals from one camera: breathing and heart rate. Motion tracking alone cannot fake string strength.
+Use Node 22 or 24, npm and a desktop display. The native SDK supports Apple Silicon Macs, Windows x64 and Linux x64 or ARM64 with glibc 2.35+. The SDK installer fetches binaries for several platforms. Allow a few hundred MB for the initial download.
 
-| Live signal | What it does in the game |
+```sh
+git clone https://github.com/himanshu748/Patang.git
+cd Patang
+npm ci
+npm start
+```
+
+**Live camera.** Get your own [Presage key](https://physiology.presagetech.com/auth/login). Enter it in the masked field, or set `PRESAGE_API_KEY` in the environment or a local, untracked `.env` file. The lookup order is environment, file, saved key. Choose **Change** to override a configured key for this session. A user-supplied key is never bundled in the repository.
+
+Use a webcam capable of 30 fps. Face even lighting, sit back so your shoulders are visible and close other camera apps. Tick the consent box, then press **Start flying**. Direct mode lets the SDK own capture in a separate process without a face preview. For a preview, open **Play your way** and enable the browser camera. This alternative moves frames through Electron and may run more slowly.
+
+**No camera or key.** Choose **Try demo** or run `npm run demo` and select **Watch demo**. This plays a synthetic round, labelled on screen and in exported clips. It never substitutes simulated readings into a camera round.
+
+## How to win
+
+Open **Learn to cut** to try a camera-free practice duel. Hold Space while the ring rises and release when it falls. This control simulates a breath only in the lesson. In a live game, follow the inhale and exhale timer with your breathing.
+
+![The interactive practice duel](docs/lesson.png)
+
+1. Take two comfortable practice breaths with the cue. Use the pace selector for either 4 seconds in and 6 out, or 3 in and 4 out. Practice determines the direction of the trace and estimates a starting pulse.
+2. Follow the glowing bead. Keep the red kite marked YOU inside the ring. It turns mint when you are in rhythm. Your kite trails the current breath slightly to smooth out packets. Pick up gold diamonds for 20 points. A smile can give 30 points with an eight-second cooldown.
+3. When a rival crosses your line, **pech** begins. At zero, if your gold bar is as long as the blue bar or longer, the game cuts the rival automatically. No button is needed. A win earns 100 points. Losing a kite sends up a replacement. A higher pulse relative to your baseline brings wind and rain.
+4. The round takes 150 seconds of active play. Press **Esc** or **End round** at any time. A fresh live round requires fresh consent. You can also enable sound cues, high contrast and reduced motion.
+
+## Signals and implementation
+
+| SmartSpectra data | Game response |
 | --- | --- |
-| Chest breathing trace (`breathing.upperTrace`) | Moves your kite every frame |
-| Pulse rate (`cardio.pulseRate`) | Heart-breath sync, resting pulse and the storm |
-| Breathing rate (`breathing.rate`) | Round summary |
-| Expressions (`face.expression`, happy score) | A real smile gives a "Shabash!" bonus |
-| Validation status | Friendly hints like "Lean back a little so your shoulders show" |
+| Chest trace, `breathing.upperTrace` | Drives the folded paper kite and the recorded breath bar |
+| `cardio.pulseRate` | Starting pulse, string strength, storm and sync indicator |
+| Stable `breathing.rate` values | First and last readings in the summary |
+| Happy expression score | Smile bonus |
+| Validation status | Positioning, lighting and camera feedback |
 
-How the pieces fit:
+[The native sensor](src/sensor.js) runs separately from the game. The [renderer](src/renderer/app.js) decodes metrics, gates scoring on fresh signals and coordinates the screens. [Signal processing](src/renderer/breath.js) normalizes a 24-second chest history and estimates heart–breath sync from the last 30 seconds. It samples at 2 Hz, checks lags from 0 to 4 seconds, and ignores pulse swings under 1.5 bpm. String strength weights sync at 55%, recent rhythm at 25% and proximity to starting pulse at 20%. These are game mechanics, not clinical measures.
 
-1. **Smooth kite.** The trace arrives in batches, so Manjha buffers about 24 seconds and plays it back about 1.5 seconds late. A "now" bead on the guide shows where your breath is this instant.
-2. **Calibration.** Two practice breaths teach the game which way "in" moves the trace for your camera, and record your resting pulse.
-3. **Heart-breath sync.** The last 30 seconds of pulse and breathing are resampled to 2 Hz and correlated over a 0 to 4 second lag. A pulse that swings less than 1.5 bpm counts as zero, so noise cannot fake it.
-4. **String strength** = 55% sync + 25% time in rhythm + 20% calm (pulse near resting).
+[The 3D scene](src/renderer/game.js) uses a perspective camera, folded sails, animated tails and a [procedural skyline](src/renderer/world.js). A labelled Canvas fallback works without WebGL 2.
 
-## Accessibility
+## Troubleshooting
 
-- Hands-free: breath and heart are the only inputs. Esc ends a round.
-- Sound cues: rising tone to breathe in, falling tone to breathe out, chimes for wins and losses. Events are announced to screen readers.
-- Two paces: Slow (4 in, 6 out) or Gentle (3 in, 4 out).
-- Reduce motion (no rain or gusts) and high contrast modes.
+- **Camera denied or unavailable.** Allow Electron camera access in system settings. If direct mode cannot open the camera, enable browser preview, consent again and retry.
+- **Low frame rate or error 14.** Turn off browser preview, close other camera apps and increase lighting. The SDK targets 30 fps. Avoid resource-heavy background tasks.
+- **No signal.** Follow the on-screen coaching. Calibration times out after 55 seconds. During play, missing or stale signals pause the timer, duels and scoring. The game clears sync and stops the camera if the loss lasts more than 20 seconds.
+- **Key or plan error.** Use **Change** to enter a valid key and check access in your Presage dashboard.
 
-![Welcome screen](docs/welcome.png)
+## Consent, storage and sharing
 
-## Run it
+- Manjha starts the camera only after consent and Start for that round. Esc, ending a round, a terminal error or closing the window ends capture. SmartSpectra processes frames locally. The game never saves or uploads camera frames or microphone audio.
+- Signal history is held in memory for the active round. Results stay visible until you leave the results screen. The game has no analytics server and calls no external AI service.
+- **Record gameplay and readings locally** is off by default. It records the rendered game and selected data including pulse, sync, breath motion and score into a silent WebM. The recorder has no face preview or key field. A clip stays in memory until you leave results. Only **Save gameplay video** writes a file. Delete the saved file to remove it. Review it before sharing. See [the recording guide](submission/demo-script.md).
+- Pace, preview, sound, motion and contrast preferences persist locally. **Remember** uses Electron safeStorage and is disabled if secure storage is unavailable. **Forget** deletes the saved key. Remove any environment or file override separately. Clearing the application's data also resets preferences.
+- The SDK contacts Presage to authenticate and check usage. Manjha explicitly disables telemetry by default. Optional diagnostics may include account-linked session summaries and, for readiness tests, device reports. They exclude camera frames and measured vitals. Presage controls retention of those reports and logs. [Presage telemetry and privacy](https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy).
+- Manjha is a game. It does not diagnose or treat any condition. Breathe comfortably and stop at any time.
 
-Requirements: Node 20+, a webcam, and a free SmartSpectra API key from [physiology.presagetech.com](https://physiology.presagetech.com/auth/register). Supported by the SDK: Windows x64, macOS Apple Silicon, Linux x64 or ARM64 (glibc 2.35+).
+## Developer checks
 
-```bash
-npm install
-npm start            # paste your key on the start screen, or:
-PRESAGE_API_KEY=your_key npm start
+```sh
+npm test
+npm run build
+npm run test:desktop
 ```
 
-No camera handy? `npm run demo` drives the game with a synthetic breath and pulse signal. A "Demo signal" badge is shown the whole time so it is never confused with a real reading.
+Desktop tests need a display. They run in a temporary Electron profile using simulated inputs and a denied camera permission. No real camera, key or network service is needed after installation.
 
-```bash
-npm test             # signal engine, heart-breath sync, scoring and metrics parsing tests
-```
+## Credits
 
-## Consent and data handling
-
-- **Consent:** the camera starts only after you tick "I agree to turn on my camera for this round" and press Start. It stops when the round ends, when you press Esc or when you close the window.
-- **Storage:** Manjha never records, saves or uploads video. Breathing, pulse and expression numbers live in memory for the current round only.
-- **Sharing:** Manjha sends nothing to any server of its own. It has no analytics.
-- **Retention and deletion:** round data is discarded when the round ends or the app closes. If you choose "Remember on this computer", your API key is stored encrypted with the operating system keychain (Electron `safeStorage`) in the app data folder; clearing the app data deletes it.
-- **SDK telemetry:** off by default. Manjha passes `enableTelemetry: false` unless you tick the optional diagnostics box. Per [Presage's telemetry docs](https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy), telemetry contains session summaries and readiness reports, never raw frames or measured vitals. The SDK still contacts Presage to validate your API key.
-- **AI services:** none. Manjha does not call any LLM or AI service.
-- **Not medical:** Manjha is a game. "Heart sync" is a game score, not a health measurement. It makes no diagnosis or treatment claims.
-- **Electron hardening:** context isolation and sandbox on, camera permission granted only to the bundled page, navigation and pop-ups blocked.
-
-## Project layout
-
-```
-src/main.js              Electron main: window, SmartSpectra IPC bridge, key store
-src/preload.js           SmartSpectra preload + a tiny Manjha bridge
-src/renderer/app.js      Screens, SDK session, game loop
-src/renderer/breath.js   Signal engine: buffering, guide rhythm, heart-breath sync, string strength, scoring
-src/renderer/signals.js  Metrics packet parsing + demo breath and pulse signal
-src/renderer/game.js     Canvas scene: dusk sky, rooftops, kites, pech, storm
-src/renderer/cues.js     Sound cues for playing by ear
-test/                    node:test unit tests
-```
-
-## License
-
-MIT for Manjha's code. The SmartSpectra SDK is licensed separately by Presage Technologies.
+MIT for this project's code. [SmartSpectra](https://github.com/Presage-Security/SmartSpectra) has its own licence. Rendering uses [Three.js](https://threejs.org/). The bundled Outfit and Fraunces fonts are distributed by Fontsource under the SIL Open Font License.

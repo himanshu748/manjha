@@ -5,6 +5,11 @@ export class Cues {
     this.ctx = null;
   }
 
+  stop() {
+    if (this.ctx) this.ctx.close().catch(() => {});
+    this.ctx = null;
+  }
+
   resume() {
     try {
       if (!this.ctx) this.ctx = new AudioContext();

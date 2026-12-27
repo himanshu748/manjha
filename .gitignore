@@ -3,3 +3,8 @@ dist/
 shots/
 out/
 .env
+
+.env.*
+!.env.example
+*.webm
+presage-key.bin

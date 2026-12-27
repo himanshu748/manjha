@@ -1,5 +1,5 @@
 ---
-title: Manjha: a kite fight you win with your heartbeat (Presage SmartSpectra)
+title: "Manjha | A rooftop kite fight powered by breath and heartbeat"
 published: false
 tags: devchallenge, presagechallenge, gamedev, electron
 ---
@@ -8,100 +8,50 @@ tags: devchallenge, presagechallenge, gamedev, electron
 
 ## What I Built
 
-Every January in India the sky fills with kites for Makar Sankranti, and the rooftops turn into a giant game of *pech*: two kites cross strings and whoever has the sharper *manjha* (glass-coated kite string) cuts the other one loose. The winner shouts "Kai Po Che!"
+In January, the rooftops fill up for Makar Sankranti. Two kites cross strings, everyone watches the same patch of sky, and then one kite drifts away. That's a *pech*. The winning rooftop shouts “Kai Po Che!”
 
-**Manjha** is that kite fight, played with your body instead of your hands.
+I wanted to put those three seconds of suspense into a game. In **Manjha**, you fly a paper kite by breathing. Your heartbeat helps determine whether your string holds. The closer the rival gets, the harder it is to stick to a steady rhythm.
 
-- **Your breath flies the kite.** Your webcam reads the rise and fall of your chest and the kite climbs and dips with it.
-- **Your heart sharpens the string.** When you breathe slowly and evenly, your pulse naturally speeds up a little on each inhale and slows down on each exhale. Manjha measures how closely your pulse follows your breath. The better the sync, the stronger your string, until it glows gold.
-- **Rival kites dive in and cross your string.** Each *pech* lasts three seconds. Strongest string wins. Cut their kite and the sky cheers "Kai Po Che!"
-- **Panic and the weather turns.** If your pulse climbs above your resting level, clouds roll in, rain falls, gusts shake your kite and your string weakens. The only way out is to slow down.
+Try **Learn to cut** first. You can rehearse a duel without switching on a camera. Hold Space as the ring rises, then release as it falls. Once you know what a winning cut looks like, your breath takes over in live mode.
 
-No controller, no keyboard, no mouse. You cannot fake your way through it by bobbing your shoulders, because the string strength comes from your heart rate, not from motion.
+The city, kites and strings are built in Three.js. Each kite has a folded sail, a curved spar and a tail that moves behind it. Look for the gold diamonds on the dotted path. They give you something to chase between duels.
 
 ## Demo
 
-<!-- YouTube or Loom link here: live camera, real Presage signals -->
+![A three-second duel in the synthetic preview](https://raw.githubusercontent.com/himanshu748/Patang/main/docs/pech.png)
 
-![A kite fight in the storm](PECH_IMAGE_URL)
-
-`npm run demo` also plays a full round on a synthetic breath and pulse signal, clearly badged "Demo signal", for anyone without a camera. The video above uses the real SDK.
+[Watch the synthetic gameplay preview](https://github.com/himanshu748/Patang/blob/main/docs/preview.mp4). The preview uses simulated inputs and is labelled throughout. The live mode requires a webcam and a Presage key.
 
 ## Code
 
-{% github himanshu748/Patang %}
+[Public repository and setup instructions](https://github.com/himanshu748/Patang)
 
-Repo: REPO_URL (setup steps are in the README: `npm install`, then `npm start` with your SmartSpectra API key). The signal engine has unit tests (`npm test`).
+Clone the repository, run `npm ci`, then `npm start`. Enter [your SmartSpectra key](https://physiology.presagetech.com/auth/login), review the camera consent and start. With no key, choose **Try demo** to explore the controls and scoring. The two modes never switch automatically.
 
 ## How It Responds to Human Signals
 
-### Why this needs Presage
+I used the [SmartSpectra Node SDK](https://presagetech.com/docs/smartspectra-sdk/nodejs). The camera and game have different timing needs. A skyline can afford to skip a frame. A pulse measurement is much more sensitive to dropped frames. After I hit a low-frame-rate warning, I moved camera capture into a separate process so the SDK can consume frames directly. The renderer receives the measurements and updates the game.
 
-Plenty of games can track a moving chest with a webcam. What makes Manjha work is that SmartSpectra gives me **breathing and heart rate together, from the same camera, at the same time**. The core mechanic is the relationship between the two signals, so it only exists because both arrive in one stream.
+- **Flight.** The chest trace arrives in batches. Manjha normalizes the recent range and plays the trace back with a short delay. The glowing bead shows the current breathing cue and your kite follows behind. Two practice breaths calibrate which direction is up.
+- **String.** I compare the pulse and breathing curves over a sliding 30-second window. I sample both twice per second and check offsets from zero to four seconds. The highest positive correlation becomes the sync score. A pulse range below 1.5 bpm scores zero sync.
+- **Duels.** Sync contributes 55% of your string strength, following the guide contributes 25% and staying close to your starting pulse contributes 20%. When the strings cross, you get three seconds before the stronger string wins.
+- **Weather.** If pulse rises above the starting level, gusts and rain build. A smile can earn a small bonus. At the end, stable breathing-rate samples give a before-and-after comparison.
+- **Signal loss.** If the signals go stale, the timer and scoring pause and the game clears the old sync score. I don't want a frozen reading deciding a close fight.
 
-| Live signal | Use in the game |
-| --- | --- |
-| `breathing.upperTrace` (chest trace) | Moves your kite every frame |
-| `cardio.pulseRate` | Heart-breath sync (string strength), resting pulse, storm |
-| `breathing.rate` | End-of-round summary |
-| `face.expression` happy score | "Shabash!" smile bonus |
-| `validationStatus` codes | On-screen coaching ("Lean back a little so your shoulders show") |
-
-### How it works
-
-**1. Smooth kite from a batched trace.** Trace points arrive in packets with absolute timestamps. Manjha keeps about 24 seconds of history and plays it back about 1.5 seconds late, adapting that delay to how far behind the newest packet is. The kite never stutters, and a bead on the guide string shows "now", so the delay reads as a kite trailing on its string instead of lag.
-
-**2. Learn the player in 20 seconds.** Two practice breaths with the guide. Manjha correlates the raw trace with the guide to learn which way an inhale moves it for your camera angle, and takes your median pulse as your resting level.
-
-**3. Heart-breath sync.** Every frame, Manjha resamples the last 30 seconds of pulse and breathing to 2 Hz and finds the best correlation between them over a 0 to 4 second lag (the heart follows the breath by a beat or two). A flat pulse with less than 1.5 bpm of swing counts as zero, so noise cannot fake it.
-
-```js
-export function stringStrength({ coherence = 0, rhythm = 0, arousalBpm = 0 }) {
-  const calm = Math.max(0, 1 - arousalBpm / 15); // 15 bpm over resting = full storm
-  return clamp01(0.55 * coherence + 0.25 * rhythm + 0.2 * calm);
-}
-```
-
-**4. The SDK call.**
-
-```js
-const sdk = new SmartSpectraSDK({
-  apiKey,
-  requestedMetrics: [...breathingMetrics, ...cardioMetrics, MetricType.EXPRESSIONS],
-  enableTelemetry: false, // opt-in only
-});
-sdk.on('metrics', (buf) => onPacket(readMetrics(decodeMetrics(buf))));
-await sdk.start();
-```
+[Sensor integration](https://github.com/himanshu748/Patang/blob/main/src/sensor.js) · [Scoring and signal processing](https://github.com/himanshu748/Patang/blob/main/src/renderer/breath.js)
 
 ## Prize Categories
 
-I'm entering **Best Game or Interactive Experience** and **Best Accessibility or Wellbeing Use**.
+**Best Game or Interactive Experience.** In a pech, there's no boost button. The player has to keep following the breathing cue even as the rival dives in and the clock counts down.
 
-**Best Game or Interactive Experience.** Your breath and heartbeat are the whole controller. Breath moves the kite, heart-breath sync sets your string strength, and your pulse sets the weather. What makes it fun is the tension of a *pech*: a rival kite dives in, the strings lock, you have three seconds and the only way to win is to stay calm. Panic and the sky turns on you. Win and the rooftops shout "Kai Po Che!"
-
-**Best Accessibility or Wellbeing Use.** Manjha is for anyone who wants a short, playful break that gets them breathing slowly, such as students before an exam or people at a desk all day, and for players who can't use a keyboard, mouse or controller. The need is simple: slow breathing is easy to skip and boring to practise, so Manjha makes it a game you want to win. How I designed it to be usable and respectful:
-
-- **Hands-free.** Breath and heart are the only inputs. Esc ends a round if you need to.
-- **Play by ear.** Optional sound cues: a rising tone means breathe in, a falling tone means breathe out, with chimes for a win or a lost kite. Round events are announced to screen readers.
-- **Two paces.** Slow (4 seconds in, 6 out) or Gentle (3 in, 4 out) for anyone who finds long breaths hard.
-- **Reduce motion** turns off rain and gusts. **High contrast** thickens strings and switches to solid, bright colours.
-- **The reward is calm.** The game literally pays you for slowing your breath and settling your pulse. It never punishes a high heart rate with a fail screen, it only makes the sky stormy until you settle.
+**Best Accessibility or Wellbeing Use.** I built this for people who want a hands-free game or a short breathing break at a desk. During flight, no keyboard or mouse input is required. Rising and falling tones mark the breathing phases. Duels have audio cues and screen reader announcements. There are two paces, high contrast and a reduced-motion option. You can stop whenever you want.
 
 ## Consent and Data Handling
 
-- **Consent:** the camera starts only after you tick "I agree to turn on my camera for this round" and press Start. It stops when the round ends, on Esc, or when the window closes.
-- **Storage:** no video is recorded, saved or uploaded. Breathing, pulse and expression values live in memory for the current round only.
-- **Sharing:** Manjha has no server and no analytics of its own, and its code never uploads video or your readings. The SmartSpectra SDK contacts Presage to validate your API key, and sends SDK telemetry only if you turn it on (below).
-- **Retention and deletion:** round data is gone when the round ends or the app closes. An API key is stored only if you tick "Remember on this computer", encrypted with the OS keychain via Electron `safeStorage`; clearing the app data deletes it. Settings (pace, sound, motion, contrast) are kept in local storage.
-- **SDK telemetry:** off by default (`enableTelemetry: false`). An optional checkbox turns it on. Per Presage's telemetry docs it contains session summaries and readiness reports, not raw frames or measured vitals. The SDK still contacts Presage to validate the API key.
-- **Optional AI services:** none used.
-- **Not medical:** Manjha is a game. "Heart sync" is a game score, not a health measurement, and it makes no diagnosis or treatment claims.
-
-## Agent Session
-
-<!-- Optional: upload a Claude Code transcript at https://dev.to/agent_sessions/new and embed it here, or remove this section. -->
-
-## What's next
-
-A two-player rooftop mode where two people fight their kites against each other with their own heartbeats, and a classroom mode that paces a whole room through one calm minute before an exam.
+- The camera starts after explicit consent and Start for each round. Esc, ending the round, a terminal error or closing the window ends capture.
+- SmartSpectra processes camera frames locally. Manjha does not save or upload them or record microphone audio. The SDK contacts Presage for authentication and usage checks.
+- Signal histories stay in memory during play. The results disappear when you leave the summary. There is no Manjha analytics server.
+- Optional gameplay recording is off by default. It captures the rendered game, including displayed pulse, sync and breathing motion. It excludes the camera image and key. The clip stays in memory until you leave results. Choosing Save writes a local file you can delete. Sharing a clip is a separate choice.
+- Preferences are stored locally. Remembering a key is optional and uses Electron safeStorage. Use **Forget** to remove it. Environment variables and local configuration files are managed separately.
+- Manjha explicitly disables SDK telemetry unless you opt in for that round. Presage describes account-linked session summaries and device readiness reports, excluding raw frames and measured vitals. Presage controls retention and deletion. [SDK telemetry and privacy](https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy).
+- Claude and Codex assisted with development. The game calls no generative AI service. Heart sync is a game score with no medical purpose.

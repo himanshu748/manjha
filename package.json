@@ -8,13 +8,18 @@
     "build": "node scripts/build.mjs",
     "start": "npm run build && electron .",
     "demo": "npm run build && electron . --demo",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "test:desktop": "npm run build && node test/desktop.mjs"
   },
   "dependencies": {
-    "@smartspectra/node-sdk": "3.5.0"
+    "@fontsource-variable/outfit": "^6.0.0",
+    "@fontsource/fraunces": "^6.0.1",
+    "@smartspectra/node-sdk": "3.5.0",
+    "three": "^0.180.0"
   },
   "devDependencies": {
     "electron": "^33.0.0",
-    "esbuild": "^0.24.0"
+    "esbuild": "^0.24.0",
+    "playwright-core": "^1.55.0"
   }
 }

@@ -1,12 +1,14 @@
-# Manjha demo video (about 2 minutes)
+# Recording the live round
 
-Record on the Mac with your real camera and Presage key. Screen record the app window with your face preview visible in the corner. Talk over it in English.
+1. Launch with `npm start`. Use **Live camera** and a SmartSpectra key. Keep the key field and developer portal out of any screen captures.
+2. Select **Record gameplay and readings locally**. Choose a comfortable pace under **Play your way**. Close settings, review the camera consent, and select **Start flying & record**. Direct camera mode has no preview. If unavailable, enable the browser camera option.
+3. Sit in steady light with your face and shoulders in frame. The recording begins once the game has a fresh pulse and chest trace. The on-screen REC indicator confirms capture.
+4. Follow the bead comfortably. Let at least one rival cross your string. The top of the clip shows Presage, pulse, sync and the number of kites cut. The lower bar follows chest motion. No need to force a change in pulse.
+5. Finish the round or press Esc during play. Use **Save gameplay video** before leaving the results screen. The WebM contains game graphics and displayed readings only. Review it before sharing.
+6. For the DEV entry, link an accessible copy of the reviewed live recording in the Demo section. Keep your key private. Check the video link in a signed-out browser before publishing.
 
-1. **0:00 to 0:15. Hook.** Show the welcome screen. "In January the sky over India fills with kites. Manjha is that kite fight, but you play it with your breath and your heartbeat."
-2. **0:15 to 0:30. Consent.** Tick the camera box, open "Play your way" and show the sound cue, pace, reduce motion and high contrast options. Press Start flying.
-3. **0:30 to 0:50. Practice breaths.** "Two breaths so it learns which way my chest moves and my resting pulse."
-4. **0:50 to 1:20. Fly and fight.** Breathe slow with the guide. Point at the Heart sync number and the string turning gold. Win a pech: "Kai Po Che!"
-5. **1:20 to 1:40. The storm.** Breathe fast and shallow for a few breaths on purpose (or hold your breath briefly). Pulse goes up, rain rolls in, the string drops to cotton and you may lose a kite. Then slow down and show the sky clearing.
-6. **1:40 to 2:00. Results and privacy.** Show the results card. "No video is saved. Manjha has no server of its own, the Presage SDK checks my API key with Presage, and telemetry is off unless I turn it on. Your heart is the controller."
+## Optional narration
 
-If the live Heart sync stays low, keep going anyway: slow, even breaths for 30 seconds usually help. You can also show `npm run demo` for 10 seconds at the end, it is clearly labelled "Demo signal".
+“In Manjha, the kite moves with my breathing. The bar beside the breathing cue comes from my chest trace. SmartSpectra also reads my pulse from the same camera. The game checks whether the two signals move together. Watch the sync value as the rival approaches. When the strings cross, the stronger one wins. I can end the round whenever I want.”
+
+The synthetic demo shows the same mechanics without a camera. Use it only as a separately labelled preview.

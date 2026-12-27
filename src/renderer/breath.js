@@ -42,12 +42,15 @@ export class BreathEngine {
   rawAt(t) {
     const pts = this.points;
     if (pts.length < 2 || t < pts[0].t || t > pts[pts.length - 1].t) return null;
-    let lo = 0, hi = pts.length - 1;
+    let lo = 0,
+      hi = pts.length - 1;
     while (hi - lo > 1) {
       const mid = (lo + hi) >> 1;
-      if (pts[mid].t <= t) lo = mid; else hi = mid;
+      if (pts[mid].t <= t) lo = mid;
+      else hi = mid;
     }
-    const a = pts[lo], b = pts[hi];
+    const a = pts[lo],
+      b = pts[hi];
     const f = b.t === a.t ? 0 : (t - a.t) / (b.t - a.t);
     return a.v + (b.v - a.v) * f;
   }
@@ -65,7 +68,8 @@ export class BreathEngine {
   liftAt(playbackT) {
     const raw = this.rawAt(playbackT);
     const r = this.range();
-    if (raw === null || !r) return this._ema; // hold last value through short gaps
+    if (playbackT > this.latestTime() + 1.5 || !r) return (this._ema = null);
+    if (raw === null) return this._ema; // tolerate only brief batch jitter
     let n = (raw - r.lo) / (r.hi - r.lo);
     n = Math.min(1, Math.max(0, n));
     if (this.invert) n = 1 - n;
@@ -103,13 +107,23 @@ export function closeness(kite, guide, band = 0.14) {
 export function correlation(xs, ys) {
   const n = Math.min(xs.length, ys.length);
   if (n < 3) return 0;
-  let sx = 0, sy = 0;
-  for (let i = 0; i < n; i++) { sx += xs[i]; sy += ys[i]; }
-  const mx = sx / n, my = sy / n;
-  let num = 0, dx = 0, dy = 0;
+  let sx = 0,
+    sy = 0;
   for (let i = 0; i < n; i++) {
-    const a = xs[i] - mx, b = ys[i] - my;
-    num += a * b; dx += a * a; dy += b * b;
+    sx += xs[i];
+    sy += ys[i];
+  }
+  const mx = sx / n,
+    my = sy / n;
+  let num = 0,
+    dx = 0,
+    dy = 0;
+  for (let i = 0; i < n; i++) {
+    const a = xs[i] - mx,
+      b = ys[i] - my;
+    num += a * b;
+    dx += a * a;
+    dy += b * b;
   }
   return dx && dy ? num / Math.sqrt(dx * dy) : 0;
 }
@@ -210,7 +224,10 @@ export class CoherenceTracker {
   }
 
   _trim() {
-    const newest = Math.max(this.hr.length ? this.hr[this.hr.length - 1].t : 0, this.lift.length ? this.lift[this.lift.length - 1].t : 0);
+    const newest = Math.max(
+      this.hr.length ? this.hr[this.hr.length - 1].t : 0,
+      this.lift.length ? this.lift[this.lift.length - 1].t : 0,
+    );
     const cutoff = newest - this.windowSec - this.maxLagSec - 2;
     while (this.hr.length > 2 && this.hr[0].t < cutoff) this.hr.shift();
     while (this.lift.length > 2 && this.lift[0].t < cutoff) this.lift.shift();
@@ -218,14 +235,22 @@ export class CoherenceTracker {
 
   static _at(series, t) {
     if (series.length < 2 || t < series[0].t || t > series[series.length - 1].t) return null;
-    let lo = 0, hi = series.length - 1;
+    let lo = 0,
+      hi = series.length - 1;
     while (hi - lo > 1) {
       const mid = (lo + hi) >> 1;
-      if (series[mid].t <= t) lo = mid; else hi = mid;
+      if (series[mid].t <= t) lo = mid;
+      else hi = mid;
     }
-    const a = series[lo], b = series[hi];
+    const a = series[lo],
+      b = series[hi];
     const f = b.t === a.t ? 0 : (t - a.t) / (b.t - a.t);
     return a.v + (b.v - a.v) * f;
+  }
+
+  clearWindow() {
+    this.hr = [];
+    this.lift = [];
   }
 
   /** Learn the resting pulse from what we have so far. */
@@ -246,17 +271,24 @@ export class CoherenceTracker {
   }
 
   /** Coherence 0..1 (null until there is enough of both signals), plus the lag used. */
-  coherence() {
+  coherence(now) {
+    if (now !== undefined && (!fresh(this.hr.at(-1)?.t, now, 6) || !fresh(this.lift.at(-1)?.t, now, 5))) {
+      return { value: null, lagSec: 0 };
+    }
     if (this.hr.length < 4 || this.lift.length < 8) return { value: null, lagSec: 0 };
     const end = Math.min(this.hr[this.hr.length - 1].t, this.lift[this.lift.length - 1].t + this.maxLagSec);
     const start = end - this.windowSec;
     let best = { value: null, lagSec: 0 };
     for (let lag = 0; lag <= this.maxLagSec; lag += 0.5) {
-      const xs = [], ys = [];
+      const xs = [],
+        ys = [];
       for (let t = start; t <= end; t += 0.5) {
         const h = CoherenceTracker._at(this.hr, t);
         const l = CoherenceTracker._at(this.lift, t - lag);
-        if (h !== null && l !== null) { xs.push(l); ys.push(h); }
+        if (h !== null && l !== null) {
+          xs.push(l);
+          ys.push(h);
+        }
       }
       if (xs.length < this.minSamples) continue;
       // A flat pulse carries no rhythm; treat swings under 1.5 bpm as noise.
@@ -278,4 +310,9 @@ export function pechWinner(yourStrength, rivalStrength) {
 export function stringStrength({ coherence = 0, rhythm = 0, arousalBpm = 0 }) {
   const calm = Math.max(0, 1 - arousalBpm / 15); // 15 bpm over resting = fully stormy
   return Math.max(0, Math.min(1, 0.55 * (coherence || 0) + 0.25 * rhythm + 0.2 * calm));
+}
+
+// Compare the sample's epoch timestamp, never the arrival time of a repeated packet.
+export function fresh(timestamp, now, maxAge) {
+  return Number.isFinite(timestamp) && timestamp > 0 && now - timestamp <= maxAge && timestamp <= now + 1;
 }

@@ -1,120 +1,232 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob: mediastream:; worker-src 'self' blob:;" />
-  <title>Manjha</title>
-  <link rel="stylesheet" href="style.css" />
-</head>
-<body>
-  <canvas id="sky"></canvas>
-
-  <!-- Welcome and consent -->
-  <section id="welcome" class="screen active">
-    <div class="card">
-      <p class="eyebrow">A kite fight you win with your heartbeat</p>
-      <h1>Manjha</h1>
-      <p class="lede">Your breath flies the kite. Your heart sharpens the string. Breathe slow and even, and your pulse starts to rise and fall with each breath. That sync turns your string to glowing gold, and a gold string cuts every rival kite in the sky. Panic, and the storm rolls in.</p>
-
-      <div class="consent">
-        <h2>Before we start</h2>
-        <ul>
-          <li>Manjha uses your camera only while a round is running. The light next to your camera shows when it is on.</li>
-          <li>Video frames go to the Presage SmartSpectra SDK inside this app. Manjha never records, saves or uploads video.</li>
-          <li>Your breathing and pulse numbers stay in memory for this round and are gone when you close the app.</li>
-          <li>This is a game, not a medical device. It does not diagnose or treat anything.</li>
-        </ul>
-        <label class="check"><input type="checkbox" id="consent" /> I agree to turn on my camera for this round</label>
-        <label class="check subtle"><input type="checkbox" id="telemetry" /> Share anonymous SDK diagnostics with Presage (off by default) <button class="link" data-open="privacy">What is sent?</button></label>
-      </div>
-
-      <details class="settings">
-        <summary>Play your way</summary>
-        <label>Breathing pace
-          <select id="setRhythm">
-            <option value="classic">Slow: 4 seconds in, 6 out</option>
-            <option value="gentle">Gentle: 3 seconds in, 4 out</option>
-          </select>
-        </label>
-        <label class="check"><input type="checkbox" id="setSound" /> Sound cues (play with your eyes closed)</label>
-        <label class="check"><input type="checkbox" id="setMotion" /> Reduce motion (no rain or gusts)</label>
-        <label class="check"><input type="checkbox" id="setContrast" /> High contrast</label>
-        <p class="muted small">No hands needed. Esc ends a round.</p>
-      </details>
-
-      <div id="keyRow" class="key hidden">
-        <label for="apiKey">Presage API key</label>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob: mediastream:; worker-src 'self' blob:; object-src 'none'; base-uri 'none';"
+    />
+    <title>Manjha</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <section id="welcome" class="screen active">
+      <header>
+        <span class="brand"
+          ><svg width="30" height="36" viewBox="0 0 30 36" aria-hidden="true">
+            <path fill="#ffd576" d="M1 12 19 1 29 18 11 30Z" />
+            <path fill="#fe6342" d="M19 1 11 30 1 12Z" />
+            <path fill="#ff9747" d="m1 12 28 6-18 12Z" />
+            <path fill="none" stroke="#fff1d2" d="M19 1 11 30 Q10 34 4 34M1 12 29 18" />
+          </svg>
+          MANJHA</span
+        >
         <div class="row">
-          <input id="apiKey" type="password" placeholder="Paste your SmartSpectra API key" autocomplete="off" />
-          <label class="check subtle"><input type="checkbox" id="rememberKey" /> Remember on this computer</label>
+          <button id="learnBtn">▷ &nbsp; Learn to cut</button
+          ><button id="settingsBtn" class="glass">
+            <svg
+              width="19"
+              height="19"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              aria-hidden="true"
+            >
+              <path d="M1 6h5m4 0h9M1 14h9m4 0h5" />
+              <circle cx="8" cy="6" r="2.3" />
+              <circle cx="12" cy="14" r="2.3" />
+            </svg>
+            Play your way
+          </button>
         </div>
-        <button class="link" data-open="key">Get a free key</button>
+      </header>
+      <div class="intro">
+        <div class="eyebrow">A rooftop kite duel</div>
+        <h1>Manjha</h1>
+        <p class="lede">
+          Breathe in to rise, out to fall. Follow the dotted path to build strength. The longer bar cuts the
+          other kite at zero.
+        </p>
+        <div class="panel start">
+          <div class="tabs" role="group" aria-label="Signal source">
+            <button id="liveMode" aria-pressed="true">Live camera</button
+            ><button id="demoMode" aria-pressed="false">Try demo</button>
+          </div>
+          <div id="cameraOptions">
+            <div class="row">
+              <label for="apiKey">Presage API key</label
+              ><button class="link" data-open="key">Get a key ↗</button>
+            </div>
+            <div id="keyRow">
+              <input
+                id="apiKey"
+                type="password"
+                autocomplete="off"
+                placeholder="Paste your key"
+                maxlength="1024"
+              />
+              <label><input type="checkbox" id="rememberKey" /> Remember securely on this computer</label>
+            </div>
+            <div id="savedRow" class="row hidden">
+              <span id="keyStatus"></span><button id="changeKey" class="link">Change</button
+              ><button id="forgetKey" class="link">Forget</button>
+            </div>
+            <label><input type="checkbox" id="consent" /> I agree to use my camera for this round.</label>
+            <div class="fine">
+              Video stays on this device. Presage checks your key.
+              <button id="privacyBtn" class="link">Details</button>
+            </div>
+          </div>
+          <div id="demoInfo" class="hidden">
+            <strong>Camera off</strong>
+            <p>Watch a simulated breath and pulse fly a kite through calm air and a storm. No key needed.</p>
+          </div>
+          <label class="recordChoice"
+            ><input type="checkbox" id="record" /> Record gameplay and readings locally</label
+          >
+          <div id="error" class="hidden" role="alert"></div>
+          <button id="startBtn" class="primary" disabled>
+            <span id="startLabel">Start flying</span><span aria-hidden="true">→</span>
+          </button>
+        </div>
       </div>
+      <footer>Powered by Presage SmartSpectra <span id="graphics"></span></footer>
+    </section>
 
-      <div class="actions">
-        <button id="startBtn" class="primary" disabled>Start flying</button>
-        <span id="demoBadge" class="badge hidden">Demo signal: no camera</span>
+    <dialog id="lesson" aria-labelledby="lessonTitle">
+      <div class="row">
+        <span class="eyebrow">Practice · Camera off</span
+        ><button id="lessonClose" aria-label="Close lesson">✕</button>
+      </div>
+      <h2 id="lessonTitle">How to cut a kite</h2>
+      <p>1. Follow the breathing cue to keep your red kite inside the ring.</p>
+      <p>
+        2. A duel starts automatically when a rival reaches you. Keep breathing steadily for three seconds.
+      </p>
+      <p>3. If your gold bar reaches or beats the blue bar at zero, you cut their kite and win 100 points.</p>
+      <div id="training">
+        <div class="lane"><i id="lessonGoal"></i><i id="lessonKite"></i></div>
+        <div>
+          <strong id="lessonStatus" aria-live="polite"></strong>
+          <div class="duel">
+            You
+            <div class="meter"><i id="practiceStrength"></i></div>
+            <span id="practicePercent"></span>
+          </div>
+          <div class="duel">
+            Rival
+            <div class="meter"><i id="practiceRival"></i></div>
+            <span>52%</span>
+          </div>
+          <p id="lessonStep"></p>
+        </div>
+      </div>
+      <button class="primary" id="holdBreath"></button>
+      <button id="lessonDone">Back to the rooftops</button>
+    </dialog>
+    <dialog id="settings" aria-labelledby="settingsTitle">
+      <div class="row">
+        <h2 id="settingsTitle">Play your way</h2>
+        <button id="closeSettings" aria-label="Close settings">✕</button>
+      </div>
+      <p>Follow the glowing bead at a comfortable pace. Press Esc to end a round at any time.</p>
+      <label
+        >Breathing pace<select id="setRhythm">
+          <option value="classic">4s in · 6s out</option>
+          <option value="gentle">3s in · 4s out</option>
+        </select></label
+      >
+      <label><input type="checkbox" id="setSound" /> Sound cues for breathing and duels</label>
+      <label><input type="checkbox" id="setMotion" /> Reduce motion and remove rain</label>
+      <label><input type="checkbox" id="setContrast" /> High contrast</label>
+      <h3>Camera &amp; privacy</h3>
+      <p>
+        SmartSpectra processes camera frames locally to measure breathing and pulse. Manjha keeps readings in
+        memory for this round, clears the summary when you leave it and never uploads video. This is a game,
+        not a medical device.
+      </p>
+      <label><input type="checkbox" id="setPreview" /> Use browser camera with a preview</label>
+      <p>
+        Direct camera mode is faster and keeps frames out of the game window. Turn on preview if your camera
+        won’t open directly.
+      </p>
+      <p>
+        The optional recording is a silent WebM with displayed readings. Your face, camera feed and key stay
+        out of the clip. Save it locally after playing or discard it by leaving the results.
+      </p>
+      <label><input type="checkbox" id="telemetry" /> Send SDK diagnostics to Presage this round</label>
+      <p>
+        Optional session summaries may be linked to your account. They exclude raw frames and measured vitals.
+        <button class="link" data-open="privacy">Presage details ↗</button>
+      </p>
+      <button id="settingsDone" class="primary">Done</button>
+    </dialog>
+    <section id="calibrate" class="screen">
+      <div class="panel practice">
+        <div class="eyebrow" id="calLabel">Getting ready</div>
+        <h2 id="calTitle">Two practice breaths</h2>
+        <p id="calStatus" role="status"></p>
+        <div class="meter"><i id="calBar"></i></div>
+        <p class="fine">Inhale to climb. Exhale to descend. Follow the timer below.</p>
+      </div>
+    </section>
+    <div id="hud" class="hidden">
+      <div class="stats glass">
+        <div>Score<b id="score">0</b></div>
+        <div>Kites cut<b id="cut">0</b></div>
+        <div>Heart sync<b id="sync">–</b></div>
+        <div>Pulse<b id="pulse">–</b></div>
+      </div>
+      <div id="goal" aria-hidden="true"></div>
+      <span id="youTag" aria-hidden="true">YOU</span>
+      <div id="coach" class="glass"></div>
+      <div class="glass timer" id="timer">2:30</div>
+      <div id="strengthWrap" class="glass">
+        <div class="row">String <strong id="strengthLabel"></strong></div>
+        <div class="meter"><i id="strengthBar"></i></div>
+        <span id="stormNote" class="hidden">Storm rising · Keep a gentle rhythm</span>
       </div>
     </div>
-  </section>
-
-  <!-- In-game heads-up display -->
-  <section id="hud" class="hud hidden">
-    <div class="stat"><span class="label">Score</span><span id="score" class="value">0</span></div>
-    <div class="stat"><span class="label">Kites cut</span><span id="cut" class="value">0</span></div>
-    <div class="stat"><span class="label">Heart sync</span><span id="sync" class="value">…</span></div>
-    <div class="stat"><span class="label">Pulse</span><span id="pulse" class="value">–</span></div>
-    <div class="stat timer"><span class="label">Time</span><span id="timer" class="value">2:30</span></div>
-  </section>
-
-  <div id="strengthWrap" class="strength hidden">
-    <span class="label">Your string</span>
-    <div class="meter"><div id="strengthBar"></div></div>
-    <span id="strengthLabel">Cotton thread</span>
-    <span id="stormNote" class="storm hidden">Pulse is up. Slow your breath to calm the storm.</span>
-  </div>
-  <div id="pech" class="pech hidden">
-    <strong id="pechText">Pech!</strong>
-    <div class="duel"><span>You</span><div class="meter"><div id="pechYou"></div></div></div>
-    <div class="duel"><span>Rival</span><div class="meter rival"><div id="pechThem"></div></div></div>
-  </div>
-  <div id="live" class="sr-only" aria-live="polite"></div>
-  <div id="cue" class="cue hidden"><div id="cueOrb" class="orb"></div><span id="cueText">Breathe in</span></div>
-  <div id="hint" class="hint hidden"></div>
-  <video id="preview" class="preview hidden" autoplay muted playsinline></video>
-  <span id="demoPill" class="pill hidden">Demo signal</span>
-
-  <!-- Calibration overlay -->
-  <section id="calibrate" class="screen overlay">
-    <div class="card small">
-      <h2>Two practice breaths</h2>
-      <p>Sit back so your head and shoulders are in view. Breathe in while the bead rises and out while it falls. This tunes the kite to your breath and learns your resting pulse.</p>
-      <div class="progress"><div id="calBar"></div></div>
-      <p id="calStatus" class="muted">Starting camera…</p>
-    </div>
-  </section>
-
-  <!-- Results -->
-  <section id="results" class="screen overlay">
-    <div class="card">
-      <p class="eyebrow">Round complete</p>
-      <h2 id="resTitle">Beautiful flying</h2>
-      <div class="grid">
-        <div><span class="big" id="resScore">0</span><span class="label">Score</span></div>
-        <div><span class="big" id="resCut">0</span><span class="label">Kites cut</span></div>
-        <div><span class="big" id="resSync">0%</span><span class="label">Best heart sync</span></div>
-        <div><span class="big" id="resRhythm">0%</span><span class="label">Time in rhythm</span></div>
+    <div id="pech" class="glass hidden">
+      <strong id="pechText"></strong>
+      <div class="duel">
+        You
+        <div class="meter"><i id="pechYou"></i></div>
+        <span id="youPct"></span>
       </div>
-      <p id="resBreath" class="muted"></p>
-      <p class="muted small">Nothing from this round was saved.</p>
-      <div class="actions">
-        <button id="againBtn" class="primary">Fly again</button>
-        <button id="doneBtn">Done</button>
+      <div class="duel">
+        Rival
+        <div class="meter"><i id="pechThem"></i></div>
+        <span id="rivalPct"></span>
       </div>
+      <span id="duelTip"></span>
     </div>
-  </section>
-
-  <script src="../../dist/app.js"></script>
-</body>
+    <div id="live" class="sr-only" aria-live="polite"></div>
+    <div id="cue" class="glass hidden"><i id="cueOrb"></i><span id="cueText"></span></div>
+    <div id="hint" class="glass hidden" role="status"></div>
+    <video id="preview" class="hidden" autoplay muted playsinline></video>
+    <div id="source" class="glass hidden"></div>
+    <button id="stopBtn" class="glass hidden">End round · Esc</button>
+    <section id="results" class="screen">
+      <div class="panel result">
+        <p class="eyebrow" id="resultMode"></p>
+        <h2 id="resTitle"></h2>
+        <div class="stats">
+          <div>Score<b id="resScore"></b></div>
+          <div>Kites cut<b id="resCut"></b></div>
+          <div>Best sync<b id="resSync"></b></div>
+          <div>In rhythm<b id="resRhythm"></b></div>
+        </div>
+        <p id="resBreath"></p>
+        <button id="saveVideo" class="hidden">Save gameplay video</button>
+        <p class="fine" id="recordStatus"></p>
+        <div class="row">
+          <button id="againBtn" class="primary">Fly again</button><button id="doneBtn">Done</button>
+        </div>
+      </div>
+    </section>
+    <script src="../../dist/app.js"></script>
+  </body>
 </html>
