@@ -4,26 +4,28 @@ It’s Makar Sankranti. You promised to come downstairs after one last flight, b
 
 **Breathe in to climb, out to descend.** Keep your rhythm for three seconds. If your gold bar matches or beats the rival’s blue bar at zero, their kite drifts away. *Kai Po Che!*
 
-[**Watch two cuts in a live round · 40 seconds · MP4**](https://raw.githubusercontent.com/himanshu748/manjha/main/docs/manjha-live.mp4) · [Video file](docs/manjha-live.mp4) · [Record your own round](submission/demo-script.md)
+[**Watch the live SmartSpectra demo on DEV**](https://dev.to/himanshu_748/manjha-i-flew-a-makar-sankranti-kite-with-my-breath-4ig0) · [**Download browser practice**](https://raw.githubusercontent.com/himanshu748/manjha/main/docs/Manjha-Rooftop.zip) · [Record your own round](submission/demo-script.md)
 
-In the live clip, the mint bar follows the player’s chest movement. The storm starts about four seconds in as pulse rises above baseline. Watch for the cuts around 0:22 and 0:36.
-
-![A rooftop duel in Manjha’s camera-free demo, using simulated readings](docs/pech.png)
-
-Manjha is a hands-free 3D kite game built with Presage SmartSpectra, Three.js and Electron for the [DEV SmartSpectra challenge](https://dev.to/challenges/presage-2026-12-09). The screenshot above and the [camera-free preview](docs/preview.mp4) use simulated signals.
+Manjha is a hands-free 3D kite game built with Presage SmartSpectra, Three.js and Electron for the [DEV SmartSpectra challenge](https://dev.to/challenges/presage-2026-12-09).
 
 ## Browser practice
 
-Run `npm run build:web` after installing dependencies, then open `dist/index.html` directly. The file includes the game, local fonts and 3D renderer. No server, key, camera or network connection is needed to play. Hold Space or press and hold the launch button to rise. Release on the descending cue. The three eight-second practice duels use different rise times of 3, 4 and 5 seconds. Pulse and sync are simulated. Optional **Ghost** keeps the previous altitude path per rival in this tab only. Uncheck to erase it.
+Unzip the [practice game](https://raw.githubusercontent.com/himanshu748/manjha/main/docs/Manjha-Rooftop.zip) and open **Manjha.html** in a modern browser. Hold Space or press and hold the launch button to rise. Release on the descending cue. Keep the red kite inside the ring. The three eight-second practice duels use different rise times of 3, 4 and 5 seconds. **Pulse and sync are simulated**. Optional **Ghost** keeps the previous altitude path per rival in this tab only. Uncheck to erase it.
+
+The single file includes the game, local fonts and 3D renderer. Play offline without a key or camera. To build from source after installing dependencies, run `npm run build:web` and open `dist/index.html`. To refresh the downloadable archive, run `python3 scripts/pack-web.py`.
 
 ## Rooftop duels
 
 - The Rookie pulls steadily. The Trickster fakes a dive. Staying in the ring during the feint can remove up to 12 points of pressure. The Rooftop King pulls hardest near zero.
 - Follow the ring through the last 1.2 seconds to add up to 16 points to the base, capped at 100. Displayed ties go to you. The first decision comes eight seconds into active flight, after desktop calibration.
 - Browser practice opens a replay after each duel. The desktop keeps flight uninterrupted. Choose **Replay duels** on the results screen. Select a duel and scrub through the final three seconds. Gold tracks your string, blue the rival, and dots your altitude. Reduced motion disables automatic playback and the snap camera move.
-- Desktop duel snapshots contain only derived values in memory. Leaving results clears them. No video recording is needed. The linked live recording above predates the prototype.
+- Desktop duel snapshots contain only derived values in memory. Leaving results clears them. No video recording is needed.
 
-## Play
+![Simulated Trickster duel replay showing a four-point comeback](docs/duel-review.jpg)
+
+[Watch the simulated Trickster duel](docs/trickster-simulation.mp4) · [Read the scoring logic](src/renderer/duel.js) · [Earlier live demo before the three rivals were added](docs/manjha-live.mp4)
+
+## Play on desktop
 
 Use Node 22 or 24, npm and a desktop display. The native SDK supports Apple Silicon Macs, Windows x64 and Linux x64 or ARM64 with glibc 2.35+. The SDK installer fetches binaries for several platforms. Allow a few hundred MB for the initial download.
 
@@ -79,7 +81,7 @@ Open **Learn to cut** to try a camera-free practice duel. Hold Space while the r
 ## Consent, storage and sharing
 
 - Manjha starts the camera only after consent and an explicit camera check or round start. Esc, ending a round, a terminal error or closing the window ends capture. SmartSpectra processes frames locally. The game never saves or uploads camera frames or microphone audio.
-- Signal history is held in memory for the active round. Results stay visible until you leave the results screen. The game has no analytics server and calls no external AI service.
+- Signal history is held in memory for the active round. Derived duel samples for the replay include height, pulse when available, ring match, sync and string strengths. Leaving results clears them. The game has no analytics server and calls no external AI service.
 - **Record gameplay and readings locally** is off by default. It records the rendered game and selected data including pulse, sync, breath motion and score into a silent WebM. The recorder has no face preview or key field. A clip stays in memory until you leave results. Only **Save gameplay video** writes a file. The save dialog suggests Movies on macOS or the system video folder elsewhere. After saving, the game shows the file path. Click **Show in Finder** or **Show in folder** to locate it. Delete the saved file to remove it. Review it before sharing. See [the recording guide](submission/demo-script.md).
 - Pace, camera mode, smile bonus, sound, motion and contrast preferences persist locally. **Remember** uses Electron safeStorage and is disabled if secure storage is unavailable. **Forget** deletes the saved key. Remove any environment or file override separately. Clearing the application's data also resets preferences.
 - The SDK contacts Presage to authenticate and check usage. Manjha explicitly disables telemetry by default. Optional diagnostics may include account-linked session summaries and, for readiness tests, device reports. They exclude camera frames and measured vitals. Presage controls retention of those reports and logs. [Presage telemetry and privacy](https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy).
@@ -94,6 +96,8 @@ npm run test:desktop
 npm run test:web
 node scripts/compare.mjs
 ```
+
+The comparison script isolates the scoring rule with synthetic inputs. With a fixed five-beat pulse elevation, the same on-cue path scores 98 against the King’s 67 at 80% sync and 54 at 0% sync. With no pulse input, the accessible breath-only fallback scores 100 on that path. The fallback uses a different rule. These are deterministic software tests and say nothing about clinical accuracy.
 
 Browser tests use Chrome on macOS or the executable specified by CHROME_PATH. The comparison script uses synthetic inputs. Desktop tests need a display. They run in a temporary Electron profile using simulated inputs and a denied camera permission. No real camera, key or network service is needed after installation.
 
