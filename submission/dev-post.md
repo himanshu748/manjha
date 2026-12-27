@@ -34,9 +34,9 @@ I used the [SmartSpectra Node SDK](https://presagetech.com/docs/smartspectra-sdk
 
 - **Flight.** The chest trace arrives in batches. Manjha normalizes the recent range and plays the trace back with a short delay. The glowing bead shows the current breathing cue and your kite follows behind. Two practice breaths calibrate which direction is up.
 - **String.** I compare the pulse and breathing curves over a sliding 30-second window. I sample both twice per second and check offsets from zero to four seconds. The highest positive correlation becomes the sync score. A pulse range below 1.5 bpm scores zero sync.
-- **Duels.** Sync contributes 55% of your string strength, following the guide contributes 25% and staying close to your starting pulse contributes 20%. When the strings cross, the countdown starts. At zero, if your gold bar matches or beats the blue bar, the rival’s kite breaks free. You never press a button to cut.
-- **Weather.** If pulse rises above the starting level, gusts and rain build. A smile can earn a small bonus. At the end, stable breathing-rate samples give a before-and-after comparison.
-- **Signal loss.** If the signals go stale, the timer and scoring pause and the game clears the old sync score. I don't want a frozen reading deciding a close fight.
+- **Duels.** Once there are enough readings, sync contributes 55% of your string strength, following the guide contributes 25% and staying close to your starting pulse contributes 20%. When the strings cross, the countdown starts. At zero, if your gold bar matches or beats the blue bar, the rival’s kite breaks free. You never press a button to cut.
+- **Weather.** If pulse rises above the starting level, gusts and rain build. An optional smile bonus is off by default to reduce camera processing. At the end, stable breathing-rate samples give a before-and-after comparison.
+- **Signal loss.** If pulse drops out, the game clears sync and scores only the rhythm of your live breathing. Losing the breath trace pauses the duel and recording. You can reposition yourself and resume without losing your score. After 90 seconds without steering the camera turns off. You can explicitly reconnect or finish and save your clip.
 
 [Sensor integration](https://github.com/himanshu748/manjha/blob/main/src/sensor.js) · [Scoring and signal processing](https://github.com/himanshu748/manjha/blob/main/src/renderer/breath.js)
 

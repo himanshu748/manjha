@@ -150,6 +150,7 @@
         memory for this round, clears the summary when you leave it and never uploads video. This is a game,
         not a medical device.
       </p>
+      <label><input type="checkbox" id="setExpressions" /> Smile bonus (extra camera processing)</label>
       <label><input type="checkbox" id="setPreview" /> Use browser camera instead of direct capture</label>
       <p>
         Use Check camera for a one-minute local preview before starting. During a round, toggle Camera
@@ -208,6 +209,8 @@
     </div>
     <div id="live" class="sr-only" aria-live="polite"></div>
     <div id="cue" class="glass hidden"><i id="cueOrb"></i><span id="cueText"></span></div>
+    <button id="reconnect" class="glass hidden">Allow camera &amp; resume</button>
+    <div id="signalNote" class="glass hidden"></div>
     <div id="hint" class="glass hidden" role="status"></div>
     <aside id="cameraDock" class="glass hidden" aria-label="Camera check">
       <button id="cameraTab" aria-expanded="false" aria-controls="cameraBody">

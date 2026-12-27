@@ -7,7 +7,7 @@ export class Replay {
     this.canvas.width = 1280;
     this.canvas.height = 720;
     this.ctx = this.canvas.getContext('2d', { alpha: false });
-    this.stream = this.canvas.captureStream(24);
+    this.stream = this.canvas.captureStream(15);
     this.chunks = [];
     const recorder = (this.recorder = new MediaRecorder(this.stream, {
       mimeType: 'video/webm;codecs=vp8',
@@ -30,7 +30,7 @@ export class Replay {
     this.last = -Infinity;
   }
   frame(now, sky, { pulse, sync, status, time, score, cut, cue, lift, duel, ring }) {
-    if (now - this.last < 40) return;
+    if (now - this.last < 64) return;
     this.last = now;
     const g = this.ctx;
     g.drawImage(sky, 0, 0, 1280, 720);
@@ -78,6 +78,12 @@ export class Replay {
       g.fillStyle = '#71e1cb';
       g.fillRect(685, 671, 228 * lift, 10);
     }
+  }
+  pause() {
+    if (this.recorder.state === 'recording') this.recorder.pause();
+  }
+  resume() {
+    if (this.recorder.state === 'paused') this.recorder.resume();
   }
   stop() {
     if (this.recorder.state !== 'inactive') this.recorder.stop();

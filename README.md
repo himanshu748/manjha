@@ -33,8 +33,8 @@ Open **Learn to cut** to try a camera-free practice duel. Hold Space while the r
 
 ![The interactive practice duel](docs/lesson.png)
 
-1. Take two comfortable practice breaths with the cue. Use the pace selector for either 4 seconds in and 6 out, or 3 in and 4 out. Practice determines the direction of the trace and estimates a starting pulse.
-2. Follow the glowing bead. Keep the red kite marked YOU inside the ring. It turns mint when you are in rhythm. Your kite trails the current breath slightly to smooth out packets. Pick up gold diamonds for 20 points. A smile can give 30 points with an eight-second cooldown.
+1. Take two comfortable practice breaths with the cue. Use the pace selector for either 4 seconds in and 6 out, or 3 in and 4 out. Practice determines the direction of the trace. Pulse can join later.
+2. Follow the glowing bead. Keep the red kite marked YOU inside the ring. It turns mint when you are in rhythm. Your kite trails the current breath slightly to smooth out packets. Pick up gold diamonds for 20 points. If you enable **Smile bonus** under **Play your way**, a smile can give 30 points with an eight-second cooldown.
 3. When a rival crosses your line, **pech** begins. At zero, if your gold bar is as long as the blue bar or longer, the game cuts the rival automatically. No button is needed. A win earns 100 points. Losing a kite sends up a replacement. A higher pulse relative to your baseline brings wind and rain.
 4. The round takes 150 seconds of active play. Press **Esc** or **End round** at any time. A fresh live round requires fresh consent. You can also enable sound cues, high contrast and reduced motion.
 
@@ -48,7 +48,7 @@ Open **Learn to cut** to try a camera-free practice duel. Hold Space while the r
 | Happy expression score | Smile bonus |
 | Validation status | Positioning, lighting and camera feedback |
 
-[The native sensor](src/sensor.js) runs separately from the game. The [renderer](src/renderer/app.js) decodes metrics, gates scoring on fresh signals and coordinates the screens. [Signal processing](src/renderer/breath.js) normalizes a 24-second chest history and estimates heart–breath sync from the last 30 seconds. It samples at 2 Hz, checks lags from 0 to 4 seconds, and ignores pulse swings under 1.5 bpm. String strength weights sync at 55%, recent rhythm at 25% and proximity to starting pulse at 20%. These are game mechanics, not clinical measures.
+[The native sensor](src/sensor.js) runs separately from the game. The [renderer](src/renderer/app.js) decodes metrics, gates scoring on fresh signals and coordinates the screens. [Signal processing](src/renderer/breath.js) normalizes a 24-second chest history and estimates heart–breath sync from the last 30 seconds. It samples at 2 Hz, checks lags from 0 to 4 seconds, and ignores pulse swings under 1.5 bpm. While pulse or sync is unavailable, the **Breath only** indicator means string strength comes from recent breathing rhythm alone. With both signals and enough samples, string strength weights sync at 55%, recent rhythm at 25% and proximity to starting pulse at 20%. These are game mechanics, not clinical measures.
 
 [The 3D scene](src/renderer/game.js) uses a perspective camera, folded sails, animated tails and a [procedural skyline](src/renderer/world.js). A labelled Canvas fallback works without WebGL 2.
 
@@ -56,7 +56,7 @@ Open **Learn to cut** to try a camera-free practice duel. Hold Space while the r
 
 - **Camera denied or unavailable.** Allow Electron camera access in system settings. If direct mode cannot open the camera, enable the browser camera, consent again and retry.
 - **Low frame rate or error 14.** Turn off the browser camera, close other camera apps and increase lighting. The SDK targets 30 fps. Avoid resource-heavy background tasks.
-- **No signal.** Follow the on-screen coaching. Calibration times out after 55 seconds. During play, missing or stale signals pause the timer, duels and scoring. The game clears sync and stops the camera if the loss lasts more than 20 seconds.
+- **Signal loss.** Calibration allows 90 seconds to pick up breathing. A missing pulse clears sync and keeps flight running on breath. A lost breath trace, missing face or multiple faces freezes your score, duel and recording. They resume when tracking returns. After 90 seconds without steering, Manjha stops the camera and holds your round. Select **Allow camera & resume** to reconnect or **End round** to see your results and save the clip. This also works after a camera disconnect during play.
 - **Key or plan error.** Use **Change** to enter a valid key and check access in your Presage dashboard.
 
 ## Consent, storage and sharing
@@ -64,7 +64,7 @@ Open **Learn to cut** to try a camera-free practice duel. Hold Space while the r
 - Manjha starts the camera only after consent and an explicit camera check or round start. Esc, ending a round, a terminal error or closing the window ends capture. SmartSpectra processes frames locally. The game never saves or uploads camera frames or microphone audio.
 - Signal history is held in memory for the active round. Results stay visible until you leave the results screen. The game has no analytics server and calls no external AI service.
 - **Record gameplay and readings locally** is off by default. It records the rendered game and selected data including pulse, sync, breath motion and score into a silent WebM. The recorder has no face preview or key field. A clip stays in memory until you leave results. Only **Save gameplay video** writes a file. The save dialog suggests Movies on macOS or the system video folder elsewhere. After saving, the game shows the file path. Click **Show in Finder** or **Show in folder** to locate it. Delete the saved file to remove it. Review it before sharing. See [the recording guide](submission/demo-script.md).
-- Pace, camera mode, sound, motion and contrast preferences persist locally. **Remember** uses Electron safeStorage and is disabled if secure storage is unavailable. **Forget** deletes the saved key. Remove any environment or file override separately. Clearing the application's data also resets preferences.
+- Pace, camera mode, smile bonus, sound, motion and contrast preferences persist locally. **Remember** uses Electron safeStorage and is disabled if secure storage is unavailable. **Forget** deletes the saved key. Remove any environment or file override separately. Clearing the application's data also resets preferences.
 - The SDK contacts Presage to authenticate and check usage. Manjha explicitly disables telemetry by default. Optional diagnostics may include account-linked session summaries and, for readiness tests, device reports. They exclude camera frames and measured vitals. Presage controls retention of those reports and logs. [Presage telemetry and privacy](https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy).
 - Manjha is a game. It does not diagnose or treat any condition. Breathe comfortably and stop at any time.
 

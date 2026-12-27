@@ -739,3 +739,24 @@ select {
     min-height: 54px;
   }
 }
+
+#reconnect, #signalNote {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 44vw;
+  text-align: center;
+  color: var(--accent);
+}
+#signalNote {
+  bottom: 96px;
+  font-size: 14px;
+  pointer-events: none;
+}
+body:has(#hint:not(.hidden)) #signalNote { display: none; }
+#reconnect {
+  top: 45%;
+  background: var(--accent);
+  color: #20152a;
+  font-weight: 700;
+}

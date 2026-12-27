@@ -3,7 +3,8 @@
 const { SmartSpectraSDK, PixelFormat, MetricType, CameraSelection } = require('@smartspectra/node-sdk');
 const parent = process.parentPort;
 const { thumbnail } = require('./thumbnail');
-let preview, requested = false;
+let preview,
+  requested = false;
 let sdk, port, closing, stopping;
 let frames = 0,
   lastValidation;
@@ -54,7 +55,9 @@ async function receive({ data }) {
             MetricType.CHEST_BREATHING,
             MetricType.BREATHING_RATE,
             MetricType.PULSE_RATE,
-            MetricType.EXPRESSIONS,
+            ...(data.options.requestedMetrics?.includes(MetricType.EXPRESSIONS)
+              ? [MetricType.EXPRESSIONS]
+              : []),
           ],
           enableTelemetry: enableTelemetry === true,
         });

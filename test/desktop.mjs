@@ -5,6 +5,7 @@ import { resolve, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { mkdtempSync, rmSync } from 'node:fs';
 import assert from 'node:assert/strict';
+import { Metrics } from '@smartspectra/node-sdk/messages';
 const require = createRequire(import.meta.url);
 const profile = mkdtempSync(join(tmpdir(), 'manjha-test-'));
 const env = { ...process.env };
@@ -30,6 +31,7 @@ try {
       config: async () => ({ demo: false, apiKey: '', canRemember: false }),
     };
     let callback;
+    window.emitSensor = (m) => callback?.(m);
     window.__smartspectraBridge = {
       attach() {},
       close() {},
@@ -103,7 +105,9 @@ try {
   assert.match(await p.innerText('#error'), /rejected/);
   assert.equal(await p.isChecked('#consent'), false);
   assert.equal(await p.isDisabled('#checkCamera'), true);
-  await p.evaluate(() => { window.simulateCamera = true; });
+  await p.evaluate(() => {
+    window.simulateCamera = true;
+  });
   await p.check('#consent');
   await p.click('#checkCamera');
   await p.waitForSelector('#cameraBody:visible');
@@ -118,7 +122,67 @@ try {
   assert.equal(await p.evaluate(() => document.querySelector('#cameraFrame').width), 1);
   await p.click('#cameraTab');
   assert.equal(await p.evaluate(() => document.querySelector('#cameraFrame').width), 0);
+  // Real decoder, deterministic camera packets, no hardware or credentials.
+  async function streamFor(seconds, pulse) {
+    const epoch = await p.evaluate(() => Math.floor(Date.now() * 1000));
+    const packets = Array.from({ length: seconds }, (_, i) => {
+      const timestamp = epoch + i * 1000000;
+      const upperTrace = Array.from({ length: 20 }, (_, n) => ({
+        timestamp: timestamp - (19 - n) * 50000,
+        value: Math.sin(i * 0.63 + n * 0.0315),
+      }));
+      return Array.from(
+        Metrics.encode({
+          breathing: { upperTrace },
+          cardio: { pulseRate: pulse ? [{ timestamp, value: 72 + 6 * Math.sin(i * 0.63) }] : [] },
+        }).finish(),
+      );
+    });
+    await p.evaluate((packets) => {
+      for (const bytes of packets) {
+        emitSensor({ kind: 'metrics', buffer: Uint8Array.from(bytes).buffer });
+        advance(10);
+      }
+    }, packets);
+  }
+  await streamFor(23, false);
+  assert.equal(await p.isVisible('#hud'), true);
+  assert.match(await p.innerText('#strengthLabel'), /Breath only/);
+  await streamFor(15, true);
+  assert.match(await p.innerText('#pulse'), /bpm/i);
+  const before = await p.innerText('#timer');
+  await p.evaluate(() => emitSensor({ kind: 'validationStatus', code: 7 }));
+  await streamFor(10, false);
+  assert.equal(await p.innerText('#pulse'), '–');
+  assert.equal(await p.innerText('#sync'), '–');
+  assert.notEqual(await p.innerText('#timer'), before);
+  assert.match(await p.innerText('#strengthLabel'), /Breath only/);
+  await p.evaluate(() => advance(80));
+  const protectedScore = await p.innerText('#score');
+  await p.evaluate(() => advance(260));
+  assert.match(await p.innerText('#hint'), /Paused/);
+  assert.equal(await p.innerText('#score'), protectedScore);
+  await streamFor(5, true);
+  assert.doesNotMatch(await p.innerText('#hint'), /Paused/);
+  await p.evaluate(() => advance(980));
+  assert.equal(await p.isVisible('#reconnect'), true);
+  await p.click('#reconnect');
+  await p.waitForSelector('#cameraDock:visible');
+  await streamFor(6, true);
+  assert.doesNotMatch(await p.innerText('#hint'), /Paused/);
+  assert.equal(await p.isVisible('#reconnect'), false);
+  await p.evaluate(() => {
+    emitSensor({ kind: 'error', code: 14, retryable: false });
+    advance(4);
+  });
+  assert.equal(await p.isVisible('#reconnect'), true);
+  assert.equal(await p.isVisible('#hud'), true);
+  console.log(
+    'PASS: breath-only calibration, delayed pulse, camera advice, 26s gap, 98s gap, reconnect, SDK stop',
+  );
   await p.keyboard.press('Escape');
+  await p.waitForSelector('#results:visible');
+  await p.click('#doneBtn');
   await p.waitForSelector('#welcome:visible');
   await p.evaluate(() => {
     window.simulateCamera = false;
@@ -170,6 +234,12 @@ try {
   console.log(
     'PASS: camera check, preview, cleanup, tutorial, bad key, minimum size, consent, camera denial, demo, signal pause/resume, Esc, live re-entry',
   );
+} catch (error) {
+  console.error(
+    error.message,
+    error.stack?.split('\n').find((line) => line.includes('desktop.mjs')),
+  );
+  throw error;
 } finally {
   await app.evaluate(({ app }) => app.exit(0)).catch(() => {});
   if (app.process().exitCode === null)

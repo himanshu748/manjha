@@ -24,7 +24,7 @@ import { Cues } from './cues.js';
 
 const $ = (id) => document.getElementById(id);
 const ROUND_SEC = 150;
-const MAX_WAIT = 55;
+const MAX_WAIT = 90;
 const RHYTHMS = { classic: { inhale: 4, exhale: 6 }, gentle: { inhale: 3, exhale: 4 } };
 const SMILE_THRESHOLD = 60;
 const SMILE_COOLDOWN = 8;
@@ -33,6 +33,9 @@ const RIVAL_EVERY = 14; // seconds between rivals
 const RIVAL_HUES = [195, 140, 280, 25, 330, 55];
 
 const HINTS = {
+  [ValidationCode.kCameraTuning]: 'Camera adjusting to the light…',
+  [ValidationCode.kFaceTooHigh]: 'Move down slightly in the picture.',
+  [ValidationCode.kFaceTooLow]: 'Move up slightly in the picture.',
   [ValidationCode.kNoFaceFound]: 'I can’t see your face. Sit in front of the camera.',
   [ValidationCode.kMultipleFacesFound]: 'One player at a time, please.',
   [ValidationCode.kFaceNotCentered]: 'Move to the middle of the frame.',
@@ -53,6 +56,7 @@ const camera = cameraPanel();
 
 const settings = {
   preview: false,
+  expressions: false,
   rhythm: 'classic',
   sound: true,
   reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -114,7 +118,8 @@ function refreshStart() {
   $('startBtn').disabled =
     !!state || closing || (!demo && (!$('consent').checked || selectedKey().length < 8));
   visible('saveHint', $('record').checked);
-  $('saveHint').textContent = 'Save on the results screen. The suggested folder is ' + (config.videoFolder || 'Videos') + '.';
+  $('saveHint').textContent =
+    'Save on the results screen. The suggested folder is ' + (config.videoFolder || 'Videos') + '.';
   $('startLabel').textContent =
     (demo ? 'Watch demo' : 'Start flying') + ($('record').checked ? ' & record' : '');
 }
@@ -161,6 +166,8 @@ const errors = {
     'Your Presage credits have run out. Check the portal or try the demo.',
   [SmartSpectraErrorCode.kMetricNotAuthorized]:
     'Your key does not include the requested metrics. Check your Presage plan.',
+  [SmartSpectraErrorCode.kSustainedLowFrameRate]:
+    'Camera frames were too slow. Close heavy apps and improve the lighting.',
   [SmartSpectraErrorCode.kInputUnavailable]:
     'Camera unavailable. Check permission or switch camera mode under Play your way.',
   [SmartSpectraErrorCode.kNetworkError]: 'Presage could not connect. Check your network and retry.',
@@ -168,9 +175,20 @@ const errors = {
 function fail(s, code, reason) {
   if (state !== s) return;
   if (code === SmartSpectraErrorCode.kAuthenticationFailed) useConfigured = false;
-  stopRound(
-    errors[code] || reason || 'The camera stopped. Allow camera access, check your key and try again.',
-  );
+  const message = errors[code] || reason || 'Camera disconnected.';
+  if (
+    s.phase === 'playing' &&
+    !s.demo &&
+    ![
+      SmartSpectraErrorCode.kAuthenticationFailed,
+      SmartSpectraErrorCode.kCreditExhausted,
+      SmartSpectraErrorCode.kMetricNotAuthorized,
+    ].includes(code)
+  ) {
+    disconnect(s, message);
+    return;
+  }
+  stopRound(message);
 }
 const release = (stream) => stream?.getTracks().forEach((t) => t.stop());
 async function startSignal(s, key) {
@@ -196,7 +214,10 @@ async function startSignal(s, key) {
       return;
     }
     s.stream = stream;
-    for (const t of stream.getTracks()) t.onended = () => fail(s);
+    for (const t of stream.getTracks())
+      t.onended = () => {
+        if (s.stream === stream) fail(s);
+      };
   } else {
     if (!(await window.patang.askCamera())) throw new DOMException('Camera denied', 'NotAllowedError');
     if (state !== s) return;
@@ -208,14 +229,14 @@ async function startSignal(s, key) {
       MetricType.CHEST_BREATHING,
       MetricType.BREATHING_RATE,
       MetricType.PULSE_RATE,
-      MetricType.EXPRESSIONS,
+      ...(settings.expressions ? [MetricType.EXPRESSIONS] : []),
     ],
     enableTelemetry: $('telemetry').checked,
     sendTimeoutMs: 30000,
   }));
   if (stream) sdk.useMediaStream(stream);
   sdk.on('metrics', (buf) => {
-    if (state !== s) return;
+    if (state !== s || s.sdk !== sdk) return;
     try {
       packet(s, readMetrics(decodeMetrics(buf)));
     } catch {
@@ -223,11 +244,13 @@ async function startSignal(s, key) {
     }
   });
   sdk.on('validationStatus', (code) => {
-    if (state === s)
-      s.coaching = code === ValidationCode.kOk ? '' : HINTS[code] || 'Keep your face and shoulders in view.';
+    if (state !== s || s.sdk !== sdk) return;
+    s.validation = code;
+    s.coaching = code === ValidationCode.kOk ? '' : HINTS[code] || 'Keep your face and shoulders in view.';
   });
   sdk.on('error', (code, _message, retryable) => {
-    if (!retryable || errors[code])
+    if (state !== s || s.sdk !== sdk) return;
+    if (!retryable)
       fail(
         s,
         code,
@@ -260,6 +283,7 @@ async function beginRound() {
   const remember = !demo && !useConfigured && $('rememberKey').checked;
   const s = (state = {
     demo,
+    key,
     phase: 'starting',
     started: nowSec(),
     elapsed: 0,
@@ -353,7 +377,8 @@ function finishCalibration(s, now) {
       ys.push(guideHeight(tau - s.phaseStart, rhythm()));
     }
   }
-  if (xs.length < 60 || !s.engine.range() || s.heart.setBaseline() === null) return;
+  if (xs.length < 60 || !s.engine.range()) return;
+  if (s.hasPulse) s.heart.setBaseline();
   s.engine.invert = correlation(xs, ys) < 0;
   if (s.engine.invert) for (const p of s.heart.lift) p.v = 1 - p.v;
   s.engine._ema = null;
@@ -365,39 +390,110 @@ function finishCalibration(s, now) {
   hint();
   announce('Round started. Follow the bead. Rival kites are coming.');
 }
+function pauseFlight(s) {
+  if (s.paused) return;
+  s.paused = nowSec();
+  s.coherence = null;
+  s.heart.clearWindow();
+  s.engine.points = [];
+  s.engine._ema = null;
+  s.smile = null;
+  s.recorder?.pause();
+  $('sync').textContent = '–';
+  $('strengthLabel').textContent = 'Paused';
+  $('strengthBar').style.width = '0%';
+  for (const id of ['stormNote', 'pech', 'goal', 'youTag']) visible(id, false);
+  $('coach').textContent = 'Paused · Score protected';
+  visible('coach', true);
+  announce('Signal lost. Your score and duel are paused.');
+}
+
+async function releaseSensor(s) {
+  const sdk = s.sdk,
+    stream = s.stream;
+  s.sdk = s.stream = null;
+  camera.end();
+  release(stream);
+  if (!sdk) return;
+  try {
+    await Promise.race([sdk.stop(), new Promise((r) => setTimeout(r, 1500))]);
+  } catch {}
+  sdk.destroy();
+  window.patang.release?.();
+}
+
+function disconnect(s, message) {
+  if (s.offline) return;
+  pauseFlight(s);
+  s.offline = message;
+  s.closingSensor = releaseSensor(s);
+  s.engine.points = [];
+  s.engine._ema = null;
+  s.heart.clearWindow();
+  s.coaching = '';
+  s.validation = null;
+  $('source').textContent = 'Camera off · Paused';
+}
+
+async function reconnect() {
+  const s = state;
+  if (!s?.offline || s.reconnecting) return;
+  s.reconnecting = true;
+  $('reconnect').disabled = true;
+  await s.closingSensor;
+  if (state !== s) return;
+  s.offline = '';
+  s.paused = nowSec();
+  s.lagSec = 1.5;
+  s.transientUntil = 0;
+  $('source').textContent = 'Presage · Reconnecting';
+  try {
+    await startSignal(s, s.key);
+    if (state !== s || s.offline) return;
+    camera.attach(s, true);
+    $('source').textContent = 'Presage · Live' + (s.recorder ? '  • REC' : '');
+  } catch {
+    if (state === s)
+      disconnect(s, 'Could not restart the camera. Check permission and close other camera apps.');
+  } finally {
+    s.reconnecting = false;
+    $('reconnect').disabled = false;
+  }
+}
+
 async function stopRound(message = '') {
   if (!state) return;
   const s = state;
   closing = true;
   state = null;
   s.signal?.stop();
-  release(s.stream);
-  camera.end();
-  for (const id of ['source', 'cue', 'hud', 'pech', 'stopBtn']) visible(id, false);
+  s.key = '';
+  for (const id of ['source', 'cue', 'hud', 'pech', 'stopBtn', 'reconnect', 'signalNote']) visible(id, false);
   show(null);
   hint();
   cues.stop();
   const video = s.recorder?.stop();
-  if (s.sdk) {
-    // stop() cancels the SDK's cloned track before the native teardown completes.
-    try {
-      await Promise.race([s.sdk.stop(), new Promise((r) => setTimeout(r, 1500))]);
-    } catch {}
-    s.sdk.destroy();
-    window.patang.release?.();
-  }
+  await (s.offline ? s.closingSensor : releaseSensor(s));
+  $('reconnect').disabled = false;
   replay = await video;
   closing = false;
-  if (s.phase !== 'playing') {
+  if (s.phase !== 'playing' && !replay) {
     welcome(message);
     return;
   }
   $('resultMode').textContent = s.demo ? 'Demo · Synthetic signal' : 'Live · Presage SmartSpectra';
   $('resScore').textContent = Math.round(s.score.points);
   $('resCut').textContent = s.cut;
-  $('resSync').textContent = Math.round(s.bestCoherence * 100) + '%';
+  $('resSync').textContent = s.hadSync ? Math.round(s.bestCoherence * 100) + '%' : '–';
   $('resRhythm').textContent = s.score.inRhythmPct() + '%';
-  $('resTitle').textContent = s.cut >= 4 ? 'Sky champion' : s.cut >= 2 ? 'Golden string' : 'Good flight';
+  $('resTitle').textContent =
+    s.phase !== 'playing'
+      ? 'Practice clip'
+      : s.cut >= 4
+        ? 'Sky champion'
+        : s.cut >= 2
+          ? 'Golden string'
+          : 'Good flight';
   const first = s.breath.first,
     last = s.breath.history.at(-1);
   $('resBreath').textContent =
@@ -409,9 +505,8 @@ async function stopRound(message = '') {
         Math.round(last.value) +
         ' breaths per minute. '
       : '') +
-    'Starting pulse was about ' +
-    Math.round(s.heart.baseline) +
-    ' bpm. You lost ' +
+    (s.heart.baseline === null ? '' : 'Starting pulse was about ' + Math.round(s.heart.baseline) + ' bpm. ') +
+    'You lost ' +
     s.lostKites +
     ' kite' +
     (s.lostKites === 1 ? '' : 's') +
@@ -495,10 +590,20 @@ function play(s, dt, lift, now) {
   const c = closeness(lift, guideHeight(t - s.lagSec, rhythm()));
   s.score.frame(c, dt);
   s.rhythmAvg += (c - s.rhythmAvg) * Math.min(1, dt / 8);
-  s.coherence = s.heart.coherence(now).value;
+  if (s.hasPulse && s.heart.baseline === null) s.heart.setBaseline();
+  if (!s.hasPulse) s.coherence = null;
+  else if (s.coherence === null || now - s.lastSync >= 0.25) {
+    s.coherence = s.heart.coherence(now).value;
+    s.lastSync = now;
+  }
+  if (s.coherence !== null) s.hadSync = true;
   s.bestCoherence = Math.max(s.bestCoherence, s.coherence ?? 0);
-  const arousal = s.heart.arousal();
-  const target = stringStrength({ coherence: s.coherence, rhythm: s.rhythmAvg, arousalBpm: arousal });
+  const arousal = s.hasPulse ? s.heart.arousal() : 0;
+  // Keep the kite playable from measured breath while pulse is still settling.
+  const target =
+    s.coherence === null
+      ? s.rhythmAvg
+      : stringStrength({ coherence: s.coherence, rhythm: s.rhythmAvg, arousalBpm: arousal });
   s.strength += (target - s.strength) * Math.min(1, dt * 1.5);
   updatePech(t, dt);
   const approaching = scene.rivals.find((r) => !r.fought && r.state === 'flying');
@@ -508,7 +613,9 @@ function play(s, dt, lift, now) {
   $('coach').textContent = approaching
     ? 'Duel in ' + Math.max(1, until) + 's · Build your gold bar'
     : t < 7
-      ? s.demo ? 'Demo flies itself · Try Learn to cut to practise' : 'Breathe with the ring · No buttons needed'
+      ? s.demo
+        ? 'Demo flies itself · Try Learn to cut to practise'
+        : 'Breathe with the ring · No buttons needed'
       : c > 0.96
         ? 'On rhythm · Keep it up'
         : 'Match the rise and fall of the ring';
@@ -532,12 +639,18 @@ function play(s, dt, lift, now) {
   $('timer').textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
   $('score').textContent = Math.round(s.score.points);
   $('cut').textContent = s.cut;
-  $('sync').textContent = s.coherence === null ? '…' : Math.round(s.coherence * 100) + '%';
+  $('sync').textContent = s.coherence === null ? '–' : Math.round(s.coherence * 100) + '%';
   $('strengthBar').style.width = Math.round(s.strength * 100) + '%';
   $('strengthLabel').textContent =
     Math.round(s.strength * 100) +
     '% · ' +
-    (s.strength > 0.65 ? 'Golden' : s.strength > 0.4 ? 'Strong' : 'Building');
+    (s.coherence === null
+      ? 'Breath only'
+      : s.strength > 0.65
+        ? 'Golden'
+        : s.strength > 0.4
+          ? 'Strong'
+          : 'Building');
   visible('stormNote', arousal > 4);
   return Math.min(1, Math.max(0, (arousal - 2) / 8));
 }
@@ -545,7 +658,8 @@ function play(s, dt, lift, now) {
 let lastFrame = performance.now();
 function frame(ms) {
   requestAnimationFrame(frame);
-  if (ms - lastFrame < (state?.phase === 'playing' ? 31 : state?.demo ? 42 : 63)) return;
+  const frameInterval = state?.paused ? 100 : state?.phase === 'playing' ? 40 : state?.demo ? 42 : 90;
+  if (ms - lastFrame < frameInterval) return;
   const now = nowSec(),
     s = state,
     R = rhythm();
@@ -564,15 +678,29 @@ function frame(ms) {
   const pulse = s.heart.hr.at(-1);
   const heartOK = fresh(pulse?.t, now, 6);
   const lift = fresh(packetTime, now, 5) ? s.engine.liftAt(readTime) : null;
-  const ready = lift !== null && heartOK && !s.coaching;
+  // Camera advice may arrive independently of valid samples. Only a missing
+  // player, multiple people, or a missing breath trace should block steering.
+  const blocked =
+    s.validation === ValidationCode.kNoFaceFound || s.validation === ValidationCode.kMultipleFacesFound;
+  const ready = !s.offline && !blocked && lift !== null;
+  if (s.hasPulse && !heartOK) {
+    s.heart.clearWindow();
+    s.coherence = null;
+    s.strength = s.rhythmAvg;
+  }
+  s.hasPulse = heartOK;
   const guidance = s.coaching || (now < s.transientUntil ? s.transient : '');
-  if (!s.demo) camera.update(guidance, ready);
+  if (!s.demo)
+    camera.update(
+      guidance || (ready && !heartOK ? 'Breath detected · Finding pulse…' : ''),
+      ready && heartOK,
+    );
   const calibrating = s.phase === 'calibrating';
   let arousal = 0;
   $('pulse').textContent = heartOK ? Math.round(pulse.v) + ' bpm' : '–';
   if (calibrating) {
     if (now - s.started > MAX_WAIT) {
-      const missing = !packetTime ? 'breath trace' : !heartOK ? 'pulse' : 'stable signal';
+      const missing = !packetTime ? 'breath trace' : 'stable breathing signal';
       fail(
         s,
         null,
@@ -583,7 +711,7 @@ function frame(ms) {
       );
       return;
     }
-    if (!packetTime || !fresh(packetTime, now, 5)) {
+    if (blocked || !packetTime || !fresh(packetTime, now, 5)) {
       s.calStart = null;
     } else if (!s.calStart) {
       s.calStart = s.phaseStart = now;
@@ -598,7 +726,7 @@ function frame(ms) {
       (!packetTime
         ? 'Keep your face and shoulders in view.'
         : !heartOK
-          ? 'Reading your pulse. Follow the breathing cue.'
+          ? 'Keep breathing with the cue. You can fly while pulse settles.'
           : 'Follow the glowing bead at your own pace.');
     if (s.recordingRequested && !s.recorder && ready) {
       try {
@@ -614,37 +742,37 @@ function frame(ms) {
       if (s.phase === 'playing') return;
     }
   } else if (!ready) {
-    if (!s.paused) {
-      s.paused = now;
-      s.coherence = null;
-      s.strength = 0;
-      s.rhythmAvg = 0;
-      s.heart.clearWindow();
-      s.smile = null;
-      $('sync').textContent = '–';
-      $('strengthLabel').textContent = 'Paused';
-      $('strengthBar').style.width = '0%';
-      visible('stormNote', false);
-      visible('pech', false);
-      visible('goal', false);
-      visible('youTag', false);
-      $('coach').textContent = 'Paused · Score protected';
-      visible('coach', true);
-      announce('Signal lost. Game paused.');
+    pauseFlight(s);
+    const elapsed = now - s.paused;
+    if (!s.demo && !s.offline && elapsed >= MAX_WAIT) {
+      disconnect(s, 'No fresh breathing signal. The camera stopped to protect your privacy.');
     }
-    if (now - s.paused > 20) {
-      fail(s, null, 'Signal lost. The camera is off. Check your lighting and try again.');
-      return;
+    visible('reconnect', !!s.offline);
+    if (s.offline) {
+      hint('Paused · ' + s.offline);
+    } else {
+      const countdown = elapsed > 60 ? ' Camera stops in ' + Math.ceil(MAX_WAIT - elapsed) + 's.' : '';
+      hint(
+        'Paused · ' + (guidance || 'Keep your shoulders in view. Flight resumes automatically.') + countdown,
+      );
     }
-    hint('Paused · ' + (s.coaching || 'Waiting for fresh breath and pulse readings…'));
   } else if (s.paused) {
     s.paused = false;
+    s.recorder?.resume();
     hint();
     s.smile = null;
     s.lastCue = null;
+    // Give a returning player time to rebuild sync before resolving the duel.
+    s.strength = s.rhythmAvg;
+    if (s.pech) s.pech.endsAt = s.elapsed + PECH_SEC;
     visible('pech', !!s.pech);
-    announce('Signal restored. Round resumed.');
+    announce('Breath detected. Flight resumed.');
   }
+  if (!s.offline) visible('reconnect', false);
+  const note =
+    !calibrating && !s.paused && !s.demo && (guidance || (!heartOK && 'Breath only · Finding pulse'));
+  visible('signalNote', !!note);
+  if (note) $('signalNote').textContent = note;
   const t = calibrating ? now - s.phaseStart : s.elapsed;
   if (!s.paused) {
     if (now > noticeUntil) hint();
@@ -661,38 +789,34 @@ function frame(ms) {
     }
     if (!calibrating) arousal = play(s, dt, lift, now);
   } else $('cueText').textContent = 'Paused';
+  if (s.paused) return;
   scene.draw(
     {
       t,
       lagSec: s.lagSec,
       lift,
       closeness: closeness(lift, guideHeight(t - s.lagSec, R)),
-      playing: !calibrating && !s.paused,
+      playing: !calibrating,
       rhythm: R,
       strength: s.strength,
       arousal,
     },
-    s.paused ? 0 : dt,
+    dt,
   );
   s.recorder?.frame(ms, $('sky'), {
-    duel: s.pech && !s.paused ? [s.strength, s.pech.rival.strength] : null,
-    ring:
-      !calibrating && !s.paused
-        ? { x: scene.kiteXFrac, y: scene.yFor(guideHeight(t - s.lagSec, R)) / scene.h }
-        : null,
+    duel: s.pech ? [s.strength, s.pech.rival.strength] : null,
+    ring: !calibrating ? { x: scene.kiteXFrac, y: scene.yFor(guideHeight(t - s.lagSec, R)) / scene.h } : null,
     pulse: $('pulse').textContent,
     sync: calibrating ? '…' : $('sync').textContent,
     status: calibrating
       ? 'Calibration · Chest movement'
-      : s.paused
-        ? 'Paused · Signal lost'
-        : s.pech
-          ? $('pechText').textContent
-          : now < noticeUntil
-            ? $('hint').textContent
-            : arousal > 0.25
-              ? 'Storm · Pulse above baseline'
-              : $('strengthLabel').textContent,
+      : s.pech
+        ? $('pechText').textContent
+        : now < noticeUntil
+          ? $('hint').textContent
+          : arousal > 0.25
+            ? 'Storm · Pulse above baseline'
+            : $('strengthLabel').textContent,
     time: calibrating ? 'Practice' : $('timer').textContent,
     score: Math.round(s.score.points),
     cut: s.cut,
@@ -718,6 +842,7 @@ async function init() {
     $('sky').dataset.renderer === 'webgl2' ? '3D · WebGL' : '2D · Compatibility mode';
   for (const [id, name] of Object.entries({
     setPreview: 'preview',
+    setExpressions: 'expressions',
     setRhythm: 'rhythm',
     setMotion: 'reducedMotion',
     setSound: 'sound',
@@ -768,8 +893,10 @@ async function init() {
   };
   $('startBtn').onclick = beginRound;
   $('stopBtn').onclick = () => stopRound();
+  $('reconnect').onclick = reconnect;
   const canLeave = () =>
-    !replay || !$('revealVideo').classList.contains('hidden') ||
+    !replay ||
+    !$('revealVideo').classList.contains('hidden') ||
     window.confirm('Discard your unsaved recording? Choose Cancel to go back and save it.');
   $('againBtn').onclick = () => {
     if (!canLeave()) return;
@@ -800,9 +927,10 @@ async function init() {
         visible('revealVideo', true);
         $('revealVideo').focus();
       } else {
-        $('recordStatus').textContent = result === 'cancelled'
-          ? 'Save cancelled. You can try again.'
-          : 'Could not save. Choose a writable .webm location.';
+        $('recordStatus').textContent =
+          result === 'cancelled'
+            ? 'Save cancelled. You can try again.'
+            : 'Could not save. Choose a writable .webm location.';
       }
     } catch {
       if (clip === replay)
