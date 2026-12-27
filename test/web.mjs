@@ -25,6 +25,7 @@ try {
       let time = 0,
         i = 0;
       const q = new Map();
+      performance.now = () => time;
       window.requestAnimationFrame = (cb) => {
         q.set(++i, cb);
         return i;
@@ -46,7 +47,7 @@ try {
       }
     });
     await p.goto(pathToFileURL(resolve('dist/index.html')).href);
-    const advance = (n) => p.evaluate((n) => frame(n), n);
+    const advance = (n, ms = 100) => p.evaluate(([n, ms]) => frame(n, ms), [n, ms]);
     const shot = async (name) => {
       if (process.env.SHOTS)
         await p.screenshot({
@@ -57,6 +58,7 @@ try {
     await p.evaluate(() => document.fonts.ready);
     await advance(1);
     await shot('home');
+    const fullWidth = await p.locator('#sky').evaluate((el) => el.width);
     console.log('renderer', await p.locator('#sky').getAttribute('data-renderer'));
     await p.locator('#ghost').press('Space');
     if (mobile) await p.locator('#motion').press('Space');
@@ -69,13 +71,24 @@ try {
         await p.mouse.move(rect.x + 20, rect.y + 20);
         await p.mouse.down();
       }
-      await advance(30 + 10 * i);
+      // Force slow frames for both renderers. Simulate exactly the same input
+      // durations as at full speed and verify the exact 8-second deadline.
+      const fps = [5, 2, 10][i];
+      const step = 1000 / fps;
+      await advance((3 + i) * fps, step);
+      assert.match(await p.innerText('#pad'), /Release to fall/);
+      assert.ok((await p.locator('#sky').evaluate((el) => el.width)) < fullWidth);
       if (!mobile) await p.keyboard.up('Space');
       else await p.mouse.up();
-      await advance(32 - 10 * i);
+      await advance((3 - i) * fps, step);
       if (i === 0) await shot('fight');
       assert.ok(await p.isVisible('#pech'));
-      await advance(24);
+      await advance(2 * fps - 1, step);
+      assert.equal(await p.isDisabled('#pad'), false);
+      await advance(1, step);
+      assert.equal(await p.innerText('#timer'), '0.0s');
+      assert.equal(await p.isDisabled('#pad'), true);
+      await advance(6);
       if (!i) await shot('cut');
       await advance(14);
       assert.ok(await p.isVisible('#review'));
@@ -107,6 +120,10 @@ try {
     await p.keyboard.up('Space');
     assert.equal(await p.isVisible('#ghostKite'), false);
     await p.keyboard.press('Escape');
+    if (mobile) {
+      await advance(120, 33);
+      assert.equal(await p.locator('#sky').evaluate((el) => el.width), fullWidth);
+    }
     assert.deepEqual(errors, []);
     await p.close();
   }

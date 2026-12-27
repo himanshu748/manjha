@@ -55,7 +55,8 @@ export class Scene {
   }
 
   resize() {
-    const dpr = window.devicePixelRatio || 1;
+    const native = window.devicePixelRatio || 1;
+    const dpr = this.renderScale < 1 ? Math.min(native, 1.5) * this.renderScale : native;
     const { clientWidth: w, clientHeight: h } = this.canvas;
     this.canvas.width = Math.round(w * dpr);
     this.canvas.height = Math.round(h * dpr);

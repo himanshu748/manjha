@@ -16,6 +16,8 @@ Hold Space or press and hold the on-screen button to climb. Release to descend. 
 
 Face the Rookie, Trickster and Rooftop King in three eight-second duels with rise times of 3, 4 and 5 seconds. Turn on **Ghost** to see your previous path for each rival. Paths stay in this tab. Uncheck Ghost to erase them.
 
+A practice duel lasts eight seconds of active play. Switching tabs pauses the flight and releases the controls. On slow devices, the game temporarily lowers the scene resolution while keeping text and controls sharp. Scoring and replays use the same fixed 60 Hz simulation at every frame rate.
+
 To play offline, [download the ZIP](https://raw.githubusercontent.com/himanshu748/manjha/main/docs/Manjha-Rooftop.zip), unzip it and open **Manjha.html**. The file includes the game, fonts and 3D renderer.
 
 To build from source after installing dependencies, run `npm run build:web` and open `dist/index.html`. To refresh the downloadable archive, run `python3 scripts/pack-web.py`.

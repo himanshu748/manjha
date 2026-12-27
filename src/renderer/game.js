@@ -37,7 +37,6 @@ export class Scene {
     canvas.dataset.renderer = 'webgl2';
     this.canvas = canvas;
     this.gl = new T.WebGLRenderer({ canvas, context, antialias: true });
-    this.gl.setPixelRatio(Math.min(1, devicePixelRatio, 1152 / innerWidth));
     this.camera = new T.PerspectiveCamera((2 * Math.atan(5 / 12) * 180) / Math.PI, 1, 0.1, 80);
     this.camera.position.z = 12;
     const world = (this.world = new T.Scene());
@@ -94,6 +93,8 @@ export class Scene {
   resize() {
     this.w = this.canvas.clientWidth;
     this.h = this.canvas.clientHeight;
+    const ratio = Math.min(1, devicePixelRatio, 1152 / innerWidth) * (this.renderScale ?? 1);
+    if (this.gl.getPixelRatio() !== ratio) this.gl.setPixelRatio(ratio);
     this.gl.setSize(this.w, this.h, false);
     this.camera.aspect = this.sky.aspect.value = this.w / this.h;
     this.camera.updateProjectionMatrix();
