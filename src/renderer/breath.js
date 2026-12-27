@@ -303,7 +303,8 @@ export class CoherenceTracker {
 
 /** Who wins a pech (kite fight): your string strength against a rival's. */
 export function pechWinner(yourStrength, rivalStrength) {
-  return yourStrength >= rivalStrength ? 'you' : 'rival';
+  // A visible tie goes to the player, even if the raw values differ slightly.
+  return Math.round(yourStrength * 100) >= Math.round(rivalStrength * 100) ? 'you' : 'rival';
 }
 
 /** String strength 0..1 from coherence, steadiness of rhythm and calm pulse. */

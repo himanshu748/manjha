@@ -453,8 +453,8 @@ function updatePech(t, dt) {
     $('youPct').textContent = Math.round(state.strength * 100) + '%';
     $('rivalPct').textContent = Math.round(state.pech.rival.strength * 100) + '%';
     $('duelTip').textContent =
-      state.strength >= state.pech.rival.strength
-        ? 'You lead! Keep your rhythm until zero.'
+      pechWinner(state.strength, state.pech.rival.strength) === 'you'
+        ? 'Keep breathing. You cut automatically at zero.'
         : 'Rival leads. Stay with the breathing cue.';
     $('pechYou').style.width = Math.round(state.strength * 100) + '%';
     $('pechThem').style.width = Math.round(state.pech.rival.strength * 100) + '%';
@@ -468,7 +468,7 @@ function updatePech(t, dt) {
         state.cut++;
         state.score.bonus(100);
         scene.burst(r.x, r.y || scene.h / 3, '#ffd23f', 60, 'Kai Po Che!');
-        toast('Kai Po Che! Your string was stronger. +100');
+        toast('Kai Po Che! You cut their kite. +100');
         if (settings.sound) cues.win();
       } else {
         r.state = 'flying'; // they fly on past you
@@ -499,7 +499,7 @@ function play(s, dt, lift, now) {
   $('coach').textContent = approaching
     ? 'Duel in ' + Math.max(1, until) + 's · Build your gold bar'
     : t < 7
-      ? 'Keep your kite inside the ring'
+      ? s.demo ? 'Demo flies itself · Try Learn to cut to practise' : 'Breathe with the ring · No buttons needed'
       : c > 0.96
         ? 'On rhythm · Keep it up'
         : 'Match the rise and fall of the ring';

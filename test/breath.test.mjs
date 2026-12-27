@@ -191,6 +191,8 @@ test('string strength rewards coherence and calm; pech goes to the stronger stri
   assert.ok(strong > stormy && stormy > weak);
   assert.ok(strong <= 1 && weak >= 0);
   assert.equal(pechWinner(0.6, 0.5), 'you');
+  assert.equal(pechWinner(0.519, 0.521), 'you');
+  assert.equal(pechWinner(0.514, 0.521), 'rival');
   assert.equal(pechWinner(0.4, 0.5), 'rival');
 });
 

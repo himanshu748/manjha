@@ -28,7 +28,7 @@ export function bindLesson(rhythm) {
     phase = 'ready';
     $('lessonStatus').textContent = 'Hold the button to start';
     $('lessonStep').textContent =
-      'In practice, hold to rise and release to fall. In live play, simply breathe with the cue.';
+      'Space is for practice only. Hold it to rise and release to fall. In live play, just breathe.';
     pad.textContent = 'Hold to practise · Space';
     display(0.12);
   }
@@ -69,7 +69,7 @@ export function bindLesson(rhythm) {
     const won = pechWinner(meter, 0.52) === 'you';
     $('lessonStatus').textContent = won ? 'You cut the rival!  +100' : 'The rival cut your string';
     $('lessonStep').textContent = won
-      ? 'Your bar beat 52% at zero. In live play, steady timing and heart–breath sync build your strength.'
+      ? 'You reached 52% or more at zero. In live play, steady timing and heart–breath sync build your strength.'
       : 'Your bar was shorter at zero. Try holding through the rise, then let go as the ring falls.';
     pad.textContent = 'Practise again';
   }

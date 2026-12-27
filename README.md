@@ -11,8 +11,8 @@ A 3D rooftop kite fight controlled by breathing and pulse. Built with Presage Sm
 Use Node 22 or 24, npm and a desktop display. The native SDK supports Apple Silicon Macs, Windows x64 and Linux x64 or ARM64 with glibc 2.35+. The SDK installer fetches binaries for several platforms. Allow a few hundred MB for the initial download.
 
 ```sh
-git clone https://github.com/himanshu748/Patang.git
-cd Patang
+git clone https://github.com/himanshu748/manjha.git
+cd manjha
 npm ci
 npm start
 ```

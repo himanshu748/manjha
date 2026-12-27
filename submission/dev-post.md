@@ -18,13 +18,13 @@ The city, kites and strings are built in Three.js. Each kite has a folded sail, 
 
 ## Demo
 
-![A three-second duel in the synthetic preview](https://raw.githubusercontent.com/himanshu748/Patang/main/docs/pech.png)
+![A three-second duel in the synthetic preview](https://raw.githubusercontent.com/himanshu748/manjha/main/docs/pech.png)
 
-[Watch the synthetic gameplay preview](https://github.com/himanshu748/Patang/blob/main/docs/preview.mp4). The preview uses simulated inputs and is labelled throughout. The live mode requires a webcam and a Presage key.
+[Watch the synthetic gameplay preview](https://github.com/himanshu748/manjha/blob/main/docs/preview.mp4). The preview uses simulated inputs and is labelled throughout. The live mode requires a webcam and a Presage key.
 
 ## Code
 
-[Public repository and setup instructions](https://github.com/himanshu748/Patang)
+[Public repository and setup instructions](https://github.com/himanshu748/manjha)
 
 Clone the repository, run `npm ci`, then `npm start`. Enter [your SmartSpectra key](https://physiology.presagetech.com/auth/login), review the camera consent and start. With no key, choose **Try demo** to explore the controls and scoring. The two modes never switch automatically.
 
@@ -34,11 +34,11 @@ I used the [SmartSpectra Node SDK](https://presagetech.com/docs/smartspectra-sdk
 
 - **Flight.** The chest trace arrives in batches. Manjha normalizes the recent range and plays the trace back with a short delay. The glowing bead shows the current breathing cue and your kite follows behind. Two practice breaths calibrate which direction is up.
 - **String.** I compare the pulse and breathing curves over a sliding 30-second window. I sample both twice per second and check offsets from zero to four seconds. The highest positive correlation becomes the sync score. A pulse range below 1.5 bpm scores zero sync.
-- **Duels.** Sync contributes 55% of your string strength, following the guide contributes 25% and staying close to your starting pulse contributes 20%. When the strings cross, you get three seconds before the stronger string wins.
+- **Duels.** Sync contributes 55% of your string strength, following the guide contributes 25% and staying close to your starting pulse contributes 20%. When the strings cross, the countdown starts. At zero, if your gold bar matches or beats the blue bar, the rival’s kite breaks free. You never press a button to cut.
 - **Weather.** If pulse rises above the starting level, gusts and rain build. A smile can earn a small bonus. At the end, stable breathing-rate samples give a before-and-after comparison.
 - **Signal loss.** If the signals go stale, the timer and scoring pause and the game clears the old sync score. I don't want a frozen reading deciding a close fight.
 
-[Sensor integration](https://github.com/himanshu748/Patang/blob/main/src/sensor.js) · [Scoring and signal processing](https://github.com/himanshu748/Patang/blob/main/src/renderer/breath.js)
+[Sensor integration](https://github.com/himanshu748/manjha/blob/main/src/sensor.js) · [Scoring and signal processing](https://github.com/himanshu748/manjha/blob/main/src/renderer/breath.js)
 
 ## Prize Categories
 
