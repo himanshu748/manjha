@@ -90,6 +90,7 @@ try {
   await p.goto(pathToFileURL(resolve('src/renderer/index.html')).href);
   await p.waitForSelector('#graphics:not(:empty)');
   console.log('Rendering mode:', await p.locator('#graphics').textContent());
+  assert.match(await p.textContent('#welcome'), /Makar Sankranti/);
   await p.click('#learnBtn');
   await p.keyboard.down('Space');
   await p.evaluate(() => advance(41));

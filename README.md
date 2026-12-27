@@ -1,10 +1,16 @@
 # Manjha
 
-A 3D rooftop kite fight controlled by breathing and pulse. Built with Presage SmartSpectra, Three.js and Electron for the [DEV SmartSpectra challenge](https://dev.to/challenges/presage-2026-12-09).
+It’s Makar Sankranti. You promised to come downstairs after one last flight, but the next rooftop has just sent up a challenger. Your red kite rises. A blue kite dives. The strings cross.
 
-![Manjha in a synthetic kite duel](docs/pech.png)
+**Breathe in to climb, out to descend.** Keep your rhythm for three seconds. If your gold bar matches or beats the rival’s blue bar at zero, their kite drifts away. *Kai Po Che!*
 
-[Watch the 30-second synthetic preview](docs/preview.mp4) · [Record a live round](submission/demo-script.md)
+[**Watch two cuts in a live round · 40 seconds · MP4**](https://raw.githubusercontent.com/himanshu748/manjha/main/docs/manjha-live.mp4) · [Video file](docs/manjha-live.mp4) · [Record your own round](submission/demo-script.md)
+
+In the live clip, the mint bar follows the player’s chest movement. The storm starts about four seconds in as pulse rises above baseline. Watch for the cuts around 0:22 and 0:36.
+
+![A rooftop duel in Manjha’s camera-free demo, using simulated readings](docs/pech.png)
+
+Manjha is a hands-free 3D kite game built with Presage SmartSpectra, Three.js and Electron for the [DEV SmartSpectra challenge](https://dev.to/challenges/presage-2026-12-09). The screenshot above and the [camera-free preview](docs/preview.mp4) use simulated signals.
 
 ## Play
 

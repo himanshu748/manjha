@@ -490,10 +490,10 @@ async function stopRound(message = '') {
     s.phase !== 'playing'
       ? 'Practice clip'
       : s.cut >= 4
-        ? 'Sky champion'
-        : s.cut >= 2
-          ? 'Golden string'
-          : 'Good flight';
+        ? 'Rooftop champion'
+        : s.cut > 0
+          ? 'Kai Po Che!'
+          : 'One more flight?';
   const first = s.breath.first,
     last = s.breath.history.at(-1);
   $('resBreath').textContent =

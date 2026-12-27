@@ -1,4 +1,10 @@
-# Recording the live round
+# One last flight on Makar Sankranti
+
+[Watch the live demo](https://raw.githubusercontent.com/himanshu748/manjha/main/docs/manjha-live.mp4)
+
+The 40-second clip shows a storm at 0:04, the first string crossing at 0:19 and winning cuts around 0:22 and 0:36. It uses the player’s live signals throughout.
+
+## Recording another live round
 
 1. Launch with `npm start`. Use **Live camera** and a SmartSpectra key. Keep the key field and developer portal out of any screen captures.
 2. Select **Record gameplay and readings locally**. Choose a comfortable pace under **Play your way**. Close settings, review the camera consent, and select **Start flying & record**. Use **Check camera** before starting or expand **Camera preview** during play. The built-in game recorder omits this preview. Hide it before recording your desktop with other software.
@@ -9,6 +15,6 @@
 
 ## Optional narration
 
-“In Manjha, the kite moves with my breathing. The bar beside the breathing cue comes from my chest trace. SmartSpectra also reads my pulse from the same camera. The game checks whether the two signals move together. Watch the sync value as the rival approaches. When the strings cross, the stronger one wins. I can end the round whenever I want.”
+“It’s Makar Sankranti, and I promised I’d come down after one last flight. See the red kite? I’m steering it with my breath. The little mint bar follows my chest. My pulse just climbed, and now it’s raining. Here comes the kite from the next rooftop. Our strings have crossed. Three seconds to keep that gold bar ahead… Kai Po Che! That’s one. Hang on, there’s another one coming.”
 
 The synthetic demo shows the same mechanics without a camera. Use it only as a separately labelled preview.
