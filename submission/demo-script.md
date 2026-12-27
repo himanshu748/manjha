@@ -4,7 +4,7 @@
 2. Select **Record gameplay and readings locally**. Choose a comfortable pace under **Play your way**. Close settings, review the camera consent, and select **Start flying & record**. Direct camera mode has no preview. If unavailable, enable the browser camera option.
 3. Sit in steady light with your face and shoulders in frame. The recording begins once the game has a fresh pulse and chest trace. The on-screen REC indicator confirms capture.
 4. Follow the bead comfortably. Let at least one rival cross your string. The top of the clip shows Presage, pulse, sync and the number of kites cut. The lower bar follows chest motion. No need to force a change in pulse.
-5. Finish the round or press Esc during play. Use **Save gameplay video** before leaving the results screen. The WebM contains game graphics and displayed readings only. Review it before sharing.
+5. Finish the round or press Esc during play. Use **Save gameplay video** before leaving the results screen. The save dialog suggests Movies on macOS or the system video folder elsewhere. After saving, the game shows the file path. Click **Show in Finder** or **Show in folder** to locate it. The WebM contains game graphics and displayed readings only. Review it before sharing.
 6. For the DEV entry, link an accessible copy of the reviewed live recording in the Demo section. Keep your key private. Check the video link in a signed-out browser before publishing.
 
 ## Optional narration

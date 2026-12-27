@@ -76,22 +76,35 @@ function canRemember() {
 
 ipcMain.handle('patang:config', () => ({
   demo: DEMO,
+  videoFolder: path.basename(app.getPath('videos')),
+  revealLabel: process.platform === 'darwin' ? 'Show in Finder' : 'Show in folder',
   autoplay: DEMO && process.env.PATANG_AUTOPLAY === '1',
   ...configuredKey(),
   canRemember: canRemember(),
 }));
 
+// Reveal only the last file saved from this window, never a renderer-provided path.
+const savedReplays = new WeakMap();
+ipcMain.handle('patang:revealReplay', (e) => {
+  const file = savedReplays.get(e.sender);
+  if (e.senderFrame?.url !== page || !file || !fs.existsSync(file)) return false;
+  shell.showItemInFolder(file);
+  return true;
+});
 ipcMain.handle('patang:saveReplay', async (e, bytes, demo) => {
+  if (e.senderFrame?.url !== page) return 'error';
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   if (!(bytes instanceof Uint8Array) || bytes.byteLength > 160 * 1024 * 1024) return 'error';
   const choice = await dialog.showSaveDialog(BrowserWindow.fromWebContents(e.sender), {
-    defaultPath: 'Manjha-' + (demo ? 'demo' : 'live') + '.webm',
+    defaultPath: path.join(app.getPath('videos'), `Manjha-${demo ? 'demo' : 'live'}-${stamp}.webm`),
     filters: [{ name: 'Game replay', extensions: ['webm'] }],
   });
   if (choice.canceled) return 'cancelled';
   if (path.extname(choice.filePath).toLowerCase() !== '.webm') return 'error';
   try {
     await fs.promises.writeFile(choice.filePath, bytes, { mode: 0o600 });
-    return 'saved';
+    savedReplays.set(e.sender, choice.filePath);
+    return { saved: true, path: choice.filePath };
   } catch {
     return 'error';
   }

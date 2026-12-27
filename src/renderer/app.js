@@ -110,6 +110,8 @@ function refreshStart() {
   if ($('rememberKey').disabled) $('rememberKey').checked = false;
   $('startBtn').disabled =
     !!state || closing || (!demo && (!$('consent').checked || selectedKey().length < 8));
+  visible('saveHint', $('record').checked);
+  $('saveHint').textContent = 'Save on the results screen. The suggested folder is ' + (config.videoFolder || 'Videos') + '.';
   $('startLabel').textContent =
     (demo ? 'Watch demo' : 'Start flying') + ($('record').checked ? ' & record' : '');
 }
@@ -410,14 +412,16 @@ async function stopRound(message = '') {
     (s.lostKites === 1 ? '' : 's') +
     '.';
   visible('saveVideo', !!replay);
+  visible('revealVideo', false);
+  $('revealVideo').textContent = config.revealLabel || 'Show in folder';
   $('recordStatus').textContent = replay
-    ? 'Save the clip before you leave this screen.'
+    ? 'Unsaved clip. Choose Save gameplay video before leaving this screen.'
     : s.recorder
       ? 'Recording unavailable. No clip was saved.'
       : 'No video saved. Readings cleared.';
   $('againBtn').textContent = s.demo ? 'Replay demo' : 'Fly again';
   show('results');
-  $('againBtn').focus();
+  $(replay ? 'saveVideo' : 'againBtn').focus();
   announce('Round complete. ' + s.cut + ' kites cut.');
 }
 // ---------- kite fights ----------
@@ -758,25 +762,42 @@ async function init() {
   };
   $('startBtn').onclick = beginRound;
   $('stopBtn').onclick = () => stopRound();
+  const canLeave = () =>
+    !replay || !$('revealVideo').classList.contains('hidden') ||
+    window.confirm('Discard your unsaved recording? Choose Cancel to go back and save it.');
   $('againBtn').onclick = () => {
+    if (!canLeave()) return;
     welcome();
     if (demo) beginRound();
     else $('consent').focus();
   };
-  $('doneBtn').onclick = () => welcome();
+  $('doneBtn').onclick = () => {
+    if (canLeave()) welcome();
+  };
+  $('revealVideo').onclick = async () => {
+    if (!(await window.patang.revealReplay())) {
+      $('recordStatus').textContent = 'File moved or deleted. Save the clip again to choose a new location.';
+      visible('revealVideo', false);
+      visible('saveVideo', true);
+    }
+  };
   $('saveVideo').onclick = async () => {
     const clip = replay;
     if (!clip) return;
     $('saveVideo').disabled = true;
     try {
       const result = await window.patang.saveReplay(new Uint8Array(await clip.arrayBuffer()), demo);
-      if (clip === replay)
-        $('recordStatus').textContent =
-          result === 'saved'
-            ? 'Saved locally. Delete the file to remove the clip.'
-            : result === 'cancelled'
-              ? 'Save cancelled. You can try again.'
-              : 'Could not save. Choose a writable .webm location.';
+      if (clip !== replay) return;
+      if (result?.saved) {
+        $('recordStatus').textContent = 'Saved to ' + result.path;
+        visible('saveVideo', false);
+        visible('revealVideo', true);
+        $('revealVideo').focus();
+      } else {
+        $('recordStatus').textContent = result === 'cancelled'
+          ? 'Save cancelled. You can try again.'
+          : 'Could not save. Choose a writable .webm location.';
+      }
     } catch {
       if (clip === replay)
         $('recordStatus').textContent = 'Could not save. Retry or choose a different location.';

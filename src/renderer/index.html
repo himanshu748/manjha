@@ -85,6 +85,7 @@
           <label class="recordChoice"
             ><input type="checkbox" id="record" /> Record gameplay and readings locally</label
           >
+          <div id="saveHint" class="fine hidden"></div>
           <div id="error" class="hidden" role="alert"></div>
           <button id="startBtn" class="primary" disabled>
             <span id="startLabel">Start flying</span><span aria-hidden="true">→</span>
@@ -220,7 +221,8 @@
         </div>
         <p id="resBreath"></p>
         <button id="saveVideo" class="hidden">Save gameplay video</button>
-        <p class="fine" id="recordStatus"></p>
+        <button id="revealVideo" class="hidden"></button>
+        <p class="fine" id="recordStatus" role="status"></p>
         <div class="row">
           <button id="againBtn" class="primary">Fly again</button><button id="doneBtn">Done</button>
         </div>

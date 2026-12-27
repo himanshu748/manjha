@@ -466,7 +466,12 @@ select {
 #results {
   background: #140b2140;
 }
+#recordStatus {
+  overflow-wrap: anywhere;
+}
 .result {
+  max-height: 96vh;
+  overflow-y: auto;
   padding: 36px;
   width: 490px;
 }
