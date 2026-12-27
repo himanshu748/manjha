@@ -72,7 +72,10 @@
               <span id="keyStatus"></span><button id="changeKey" class="link">Change</button
               ><button id="forgetKey" class="link">Forget</button>
             </div>
-            <label><input type="checkbox" id="consent" /> I agree to use my camera for this round.</label>
+            <div class="row cameraConsent">
+              <label><input type="checkbox" id="consent" /> Allow camera for this check and round</label>
+              <button id="checkCamera" class="link" disabled>Check camera</button>
+            </div>
             <div class="fine">
               Video stays on this device. Presage checks your key.
               <button id="privacyBtn" class="link">Details</button>
@@ -147,10 +150,10 @@
         memory for this round, clears the summary when you leave it and never uploads video. This is a game,
         not a medical device.
       </p>
-      <label><input type="checkbox" id="setPreview" /> Use browser camera with a preview</label>
+      <label><input type="checkbox" id="setPreview" /> Use browser camera instead of direct capture</label>
       <p>
-        Direct camera mode is faster and keeps frames out of the game window. Turn on preview if your camera
-        won’t open directly.
+        Use Check camera for a one-minute local preview before starting. During a round, toggle Camera
+        preview to check framing. If direct mode shows no picture, try the browser camera next round.
       </p>
       <p>
         The optional recording is a silent WebM with displayed readings. Your face, camera feed and key stay
@@ -206,7 +209,23 @@
     <div id="live" class="sr-only" aria-live="polite"></div>
     <div id="cue" class="glass hidden"><i id="cueOrb"></i><span id="cueText"></span></div>
     <div id="hint" class="glass hidden" role="status"></div>
-    <video id="preview" class="hidden" autoplay muted playsinline></video>
+    <aside id="cameraDock" class="glass hidden" aria-label="Camera check">
+      <button id="cameraTab" aria-expanded="false" aria-controls="cameraBody">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="2" y="5" width="14" height="14" rx="4"/><path d="M16 10l6-4v12l-6-4"/>
+        </svg>
+        <span id="cameraLabel">Camera preview</span><i></i>
+      </button>
+      <div id="cameraBody" class="hidden">
+        <div class="cameraView">
+          <video id="preview" class="hidden" autoplay muted playsinline></video>
+          <canvas id="cameraFrame" class="hidden"></canvas>
+          <span id="cameraWait">Connecting…</span>
+        </div>
+        <div id="cameraStatus"></div>
+        <small>Excluded from game recording</small>
+      </div>
+    </aside>
     <div id="source" class="glass hidden"></div>
     <button id="stopBtn" class="glass hidden">End round · Esc</button>
     <section id="results" class="screen">

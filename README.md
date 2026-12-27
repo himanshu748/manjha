@@ -19,7 +19,11 @@ npm start
 
 **Live camera.** Get your own [Presage key](https://physiology.presagetech.com/auth/login). Enter it in the masked field, or set `PRESAGE_API_KEY` in the environment or a local, untracked `.env` file. The lookup order is environment, file, saved key. Choose **Change** to override a configured key for this session. A user-supplied key is never bundled in the repository.
 
-Use a webcam capable of 30 fps. Face even lighting, sit back so your shoulders are visible and close other camera apps. Tick the consent box, then press **Start flying**. Direct mode lets the SDK own capture in a separate process without a face preview. For a preview, open **Play your way** and enable the browser camera. This alternative moves frames through Electron and may run more slowly.
+Use a webcam capable of 30 fps. Close other camera apps. Tick the camera consent box, then choose **Check camera** to check your lighting and framing. This optional local check lasts up to one minute. It uses no microphone, Presage session or recording. Keep your face and shoulders visible. Stop the check with **Esc**, **Close camera** or by unchecking consent.
+
+Press **Start flying** to begin. The **Camera preview** tab above **End round** lets you check framing during calibration and play. The green light means both breath and pulse are available. Amber means the game is waiting or has guidance. Closing the tab during a round hides the picture while sensing continues. **End round** stops the camera. The built-in recorder excludes this panel. A separate desktop screen recorder may capture it.
+
+Direct mode lets the SDK own the camera. The preview requests at most eight small frames per second from that same session. If the SDK supplies no picture, enable **Use browser camera instead of direct capture** under **Play your way** for the next round. The browser option may run more slowly.
 
 **No camera or key.** Choose **Try demo** or run `npm run demo` and select **Watch demo**. This plays a synthetic round, labelled on screen and in exported clips. It never substitutes simulated readings into a camera round.
 
@@ -50,17 +54,17 @@ Open **Learn to cut** to try a camera-free practice duel. Hold Space while the r
 
 ## Troubleshooting
 
-- **Camera denied or unavailable.** Allow Electron camera access in system settings. If direct mode cannot open the camera, enable browser preview, consent again and retry.
-- **Low frame rate or error 14.** Turn off browser preview, close other camera apps and increase lighting. The SDK targets 30 fps. Avoid resource-heavy background tasks.
+- **Camera denied or unavailable.** Allow Electron camera access in system settings. If direct mode cannot open the camera, enable the browser camera, consent again and retry.
+- **Low frame rate or error 14.** Turn off the browser camera, close other camera apps and increase lighting. The SDK targets 30 fps. Avoid resource-heavy background tasks.
 - **No signal.** Follow the on-screen coaching. Calibration times out after 55 seconds. During play, missing or stale signals pause the timer, duels and scoring. The game clears sync and stops the camera if the loss lasts more than 20 seconds.
 - **Key or plan error.** Use **Change** to enter a valid key and check access in your Presage dashboard.
 
 ## Consent, storage and sharing
 
-- Manjha starts the camera only after consent and Start for that round. Esc, ending a round, a terminal error or closing the window ends capture. SmartSpectra processes frames locally. The game never saves or uploads camera frames or microphone audio.
+- Manjha starts the camera only after consent and an explicit camera check or round start. Esc, ending a round, a terminal error or closing the window ends capture. SmartSpectra processes frames locally. The game never saves or uploads camera frames or microphone audio.
 - Signal history is held in memory for the active round. Results stay visible until you leave the results screen. The game has no analytics server and calls no external AI service.
 - **Record gameplay and readings locally** is off by default. It records the rendered game and selected data including pulse, sync, breath motion and score into a silent WebM. The recorder has no face preview or key field. A clip stays in memory until you leave results. Only **Save gameplay video** writes a file. The save dialog suggests Movies on macOS or the system video folder elsewhere. After saving, the game shows the file path. Click **Show in Finder** or **Show in folder** to locate it. Delete the saved file to remove it. Review it before sharing. See [the recording guide](submission/demo-script.md).
-- Pace, preview, sound, motion and contrast preferences persist locally. **Remember** uses Electron safeStorage and is disabled if secure storage is unavailable. **Forget** deletes the saved key. Remove any environment or file override separately. Clearing the application's data also resets preferences.
+- Pace, camera mode, sound, motion and contrast preferences persist locally. **Remember** uses Electron safeStorage and is disabled if secure storage is unavailable. **Forget** deletes the saved key. Remove any environment or file override separately. Clearing the application's data also resets preferences.
 - The SDK contacts Presage to authenticate and check usage. Manjha explicitly disables telemetry by default. Optional diagnostics may include account-linked session summaries and, for readiness tests, device reports. They exclude camera frames and measured vitals. Presage controls retention of those reports and logs. [Presage telemetry and privacy](https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy).
 - Manjha is a game. It does not diagnose or treat any condition. Breathe comfortably and stop at any time.
 

@@ -48,6 +48,8 @@ const HINTS = {
 
 import { bindLesson } from './lesson.js';
 import { Replay } from './record.js';
+import { cameraPanel } from './preview.js';
+const camera = cameraPanel();
 
 const settings = {
   preview: false,
@@ -99,6 +101,7 @@ function refreshStart() {
   $('liveMode').setAttribute('aria-pressed', String(!demo));
   $('demoMode').setAttribute('aria-pressed', String(demo));
   visible('cameraOptions', !demo);
+  $('checkCamera').disabled = demo || !$('consent').checked;
   visible('demoInfo', demo);
   visible('savedRow', known);
   visible('keyRow', !known);
@@ -116,6 +119,7 @@ function refreshStart() {
     (demo ? 'Watch demo' : 'Start flying') + ($('record').checked ? ' & record' : '');
 }
 function welcome(message = '') {
+  camera.end();
   replay = null;
   noticeUntil = 0;
   for (const id of ['consent', 'record', 'telemetry', 'rememberKey']) $(id).checked = false;
@@ -193,8 +197,6 @@ async function startSignal(s, key) {
     }
     s.stream = stream;
     for (const t of stream.getTracks()) t.onended = () => fail(s);
-    $('preview').srcObject = stream;
-    visible('preview', true);
   } else {
     if (!(await window.patang.askCamera())) throw new DOMException('Camera denied', 'NotAllowedError');
     if (state !== s) return;
@@ -252,6 +254,8 @@ async function startSignal(s, key) {
 }
 async function beginRound() {
   if (state || closing || (!demo && (!$('consent').checked || selectedKey().length < 8))) return;
+  const checkedCamera = camera.checking;
+  camera.dismissCheck();
   const key = demo ? '' : selectedKey();
   const remember = !demo && !useConfigured && $('rememberKey').checked;
   const s = (state = {
@@ -316,6 +320,7 @@ async function beginRound() {
     }
     await startSignal(s, key);
     if (state !== s) return;
+    if (!demo) camera.attach(s, checkedCamera || !!s.stream);
     s.recordingRequested = $('record').checked;
     s.phase = 'calibrating';
     s.started = s.phaseStart = nowSec();
@@ -367,8 +372,8 @@ async function stopRound(message = '') {
   state = null;
   s.signal?.stop();
   release(s.stream);
-  $('preview').srcObject = null;
-  for (const id of ['preview', 'source', 'cue', 'hud', 'pech', 'stopBtn']) visible(id, false);
+  camera.end();
+  for (const id of ['source', 'cue', 'hud', 'pech', 'stopBtn']) visible(id, false);
   show(null);
   hint();
   cues.stop();
@@ -561,6 +566,7 @@ function frame(ms) {
   const lift = fresh(packetTime, now, 5) ? s.engine.liftAt(readTime) : null;
   const ready = lift !== null && heartOK && !s.coaching;
   const guidance = s.coaching || (now < s.transientUntil ? s.transient : '');
+  if (!s.demo) camera.update(guidance, ready);
   const calibrating = s.phase === 'calibrating';
   let arousal = 0;
   $('pulse').textContent = heartOK ? Math.round(pulse.v) + ' bpm' : '–';
@@ -806,7 +812,10 @@ async function init() {
     }
   };
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && state) stopRound();
+    if (e.key === 'Escape') {
+      if (state) stopRound();
+      else camera.dismissCheck();
+    }
   });
   window.addEventListener('pagehide', () => {
     release(state?.stream);

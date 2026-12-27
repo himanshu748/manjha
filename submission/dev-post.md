@@ -48,10 +48,10 @@ I used the [SmartSpectra Node SDK](https://presagetech.com/docs/smartspectra-sdk
 
 ## Consent and Data Handling
 
-- The camera starts after explicit consent and Start for each round. Esc, ending the round, a terminal error or closing the window ends capture.
+- The camera starts after explicit consent and either Check camera or Start. The optional framing check runs locally for up to a minute without starting a Presage session. During play the preview can be hidden while sensing continues. Esc, ending the round, a terminal error or closing the window ends capture.
 - SmartSpectra processes camera frames locally. Manjha does not save or upload them or record microphone audio. The SDK contacts Presage for authentication and usage checks.
 - Signal histories stay in memory during play. The results disappear when you leave the summary. There is no Manjha analytics server.
-- Optional gameplay recording is off by default. It captures the rendered game, including displayed pulse, sync and breathing motion. It excludes the camera image and key. The clip stays in memory until you leave results. Choosing Save writes a local file you can delete. Sharing a clip is a separate choice.
+- Optional gameplay recording is off by default. It captures the rendered game, including displayed pulse, sync and breathing motion. It excludes the preview, camera image and key. An external screen recorder can capture the preview. The clip stays in memory until you leave results. Choosing Save writes a local file you can delete. Sharing a clip is a separate choice.
 - Preferences are stored locally. Remembering a key is optional and uses Electron safeStorage. Use **Forget** to remove it. Environment variables and local configuration files are managed separately.
 - Manjha explicitly disables SDK telemetry unless you opt in for that round. Presage describes account-linked session summaries and device readiness reports, excluding raw frames and measured vitals. Presage controls retention and deletion. [SDK telemetry and privacy](https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy).
 - Claude and Codex assisted with development. The game calls no generative AI service. Heart sync is a game score with no medical purpose.

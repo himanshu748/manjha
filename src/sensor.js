@@ -2,6 +2,8 @@
 // port here so camera frames never queue in the main UI process.
 const { SmartSpectraSDK, PixelFormat, MetricType, CameraSelection } = require('@smartspectra/node-sdk');
 const parent = process.parentPort;
+const { thumbnail } = require('./thumbnail');
+let preview, requested = false;
 let sdk, port, closing, stopping;
 let frames = 0,
   lastValidation;
@@ -24,6 +26,7 @@ function stop() {
 async function close() {
   if (closing) return;
   closing = true;
+  preview?.close();
   try {
     await stop();
   } catch {}
@@ -54,6 +57,12 @@ async function receive({ data }) {
             MetricType.EXPRESSIONS,
           ],
           enableTelemetry: enableTelemetry === true,
+        });
+        sdk.on('videoOutput', (buf, w, h, stride, format) => {
+          if (!requested || !preview || stopping || closing) return;
+          requested = false;
+          const image = thumbnail(buf, w, h, stride, format);
+          if (image) preview.postMessage(image);
         });
         sdk.on('processingStatus', (status) => send({ kind: 'processingStatus', status }));
         sdk.on('validationStatus', (code, timestampUs) =>
@@ -125,6 +134,20 @@ async function receive({ data }) {
 parent.on('message', (e) => {
   if (e.data === 'close') {
     close();
+    return;
+  }
+  if (e.data === 'preview' && e.ports[0]) {
+    preview?.close();
+    const channel = e.ports[0];
+    preview = channel;
+    requested = false;
+    channel.on('message', ({ data }) => {
+      if (channel === preview && data === 'next') requested = true;
+    });
+    channel.on('close', () => {
+      if (preview === channel) preview = null;
+    });
+    channel.start();
     return;
   }
   if (port || !e.ports[0]) return;

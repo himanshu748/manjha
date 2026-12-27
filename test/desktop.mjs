@@ -22,6 +22,11 @@ try {
   await p.addInitScript(() => {
     window.patang = {
       askCamera: async () => true,
+      startPreview(draw) {
+        window.drawPreview = draw;
+        draw({ width: 1, height: 1, pixels: new Uint8Array([230, 160, 45, 255]).buffer });
+      },
+      stopPreview() {},
       config: async () => ({ demo: false, apiKey: '', canRemember: false }),
     };
     let callback;
@@ -30,7 +35,7 @@ try {
       close() {},
       onMessage: (f) => (callback = f),
       postMessage(m) {
-        if (m.kind === 'startCamera')
+        if (m.kind === 'startCamera' && !window.simulateCamera)
           queueMicrotask(() => callback?.({ kind: 'error', code: 2, retryable: false }));
         if (m.replyId) queueMicrotask(() => callback?.({ kind: 'ack', ok: true, replyId: m.replyId }));
       },
@@ -68,6 +73,14 @@ try {
     localStorage.setItem('manjha-settings', JSON.stringify({ sound: false }));
     window.opens = 0;
     navigator.mediaDevices.getUserMedia = async () => {
+      if (window.simulateCamera) {
+        const source = document.createElement('canvas');
+        source.width = 640;
+        source.height = 360;
+        source.getContext('2d').fillRect(0, 0, 640, 360);
+        window.checkStream = source.captureStream();
+        return window.checkStream;
+      }
       window.opens++;
       throw new DOMException('Denied', 'NotAllowedError');
     };
@@ -89,6 +102,30 @@ try {
   await p.waitForSelector('#error:visible');
   assert.match(await p.innerText('#error'), /rejected/);
   assert.equal(await p.isChecked('#consent'), false);
+  assert.equal(await p.isDisabled('#checkCamera'), true);
+  await p.evaluate(() => { window.simulateCamera = true; });
+  await p.check('#consent');
+  await p.click('#checkCamera');
+  await p.waitForSelector('#cameraBody:visible');
+  await p.uncheck('#consent');
+  assert.equal(await p.evaluate(() => window.checkStream.active), false);
+  assert.equal(await p.isVisible('#cameraDock'), false);
+  await p.fill('#apiKey', 'local-test-key');
+  await p.check('#consent');
+  await p.click('#startBtn');
+  await p.click('#cameraTab');
+  await p.waitForSelector('#cameraFrame:visible');
+  assert.equal(await p.evaluate(() => document.querySelector('#cameraFrame').width), 1);
+  await p.click('#cameraTab');
+  assert.equal(await p.evaluate(() => document.querySelector('#cameraFrame').width), 0);
+  await p.keyboard.press('Escape');
+  await p.waitForSelector('#welcome:visible');
+  await p.evaluate(() => {
+    window.simulateCamera = false;
+    window.drawPreview({ width: 1, height: 1, pixels: new ArrayBuffer(4) });
+  });
+  assert.equal(await p.isVisible('#cameraDock'), false);
+  assert.equal(await p.evaluate(() => document.querySelector('#cameraFrame').width), 0);
   await p.click('#settingsBtn');
   await p.check('#setContrast');
   await p.check('#setPreview');
@@ -108,6 +145,7 @@ try {
   await p.click('#startBtn');
   await p.evaluate(() => advance(222));
   assert.equal(await p.isVisible('#hud'), true);
+  assert.equal(await p.isVisible('#cameraDock'), false);
   await p.evaluate(() => {
     window.gap = true;
     window.advance(80);
@@ -130,7 +168,7 @@ try {
   assert.equal(await p.evaluate(() => opens), 1);
   assert.deepEqual(errors, []);
   console.log(
-    'PASS: tutorial, bad key, minimum size, consent, camera denial, demo, signal pause/resume, Esc, live re-entry',
+    'PASS: camera check, preview, cleanup, tutorial, bad key, minimum size, consent, camera denial, demo, signal pause/resume, Esc, live re-entry',
   );
 } finally {
   await app.evaluate(({ app }) => app.exit(0)).catch(() => {});

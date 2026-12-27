@@ -23,6 +23,13 @@ ipcMain.handle('patang:camera-permission', async (event) => {
 ipcMain.on('patang:release', (event) => {
   for (const worker of sensors) if (worker.owner === event.sender) shutdown(worker);
 });
+ipcMain.on('patang:preview', (event) => {
+  const channel = event.ports[0];
+  if (!channel) return;
+  const worker = [...sensors].find((w) => w.owner === event.sender && !w.stopping);
+  if (!worker || event.senderFrame?.url !== page) return channel.close();
+  worker.postMessage('preview', [channel]);
+});
 ipcMain.on('smartspectra:attach', (event) => {
   if (event.senderFrame?.url !== page || !event.ports[0]) return;
   const wc = event.sender;
